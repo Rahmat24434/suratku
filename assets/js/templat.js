@@ -1,0 +1,667 @@
+// Templat Suratku: isian formulir, contoh isi, dan susunan surat (daftar blok untuk mesin.js dan docx.js).
+import {
+  tanggal, hariTanggal, rentangTanggal, jumlahHari, angkaKurung, terbilangRupiah, rupiah, ribuan, bacaUang,
+} from './angka.js?v=e39c6fe309';
+
+// ---------------------------------------------------------------- pembantu isian
+const teks = (id, label, contoh = '', o = {}) => ({ id, label, jenis: 'teks', contoh, ...o });
+const area = (id, label, contoh = '', o = {}) => ({ id, label, jenis: 'area', contoh, ...o });
+const tgl = (id, label, contoh = 0, o = {}) => ({ id, label, jenis: 'tanggal', contoh, ...o });
+const pilih = (id, label, opsi, contoh, o = {}) => ({ id, label, jenis: 'pilih', opsi, contoh: contoh == null ? opsi[0][0] : contoh, ...o });
+const centang = (id, label, contoh = false, o = {}) => ({ id, label, jenis: 'centang', contoh, ...o });
+const uang = (id, label, contoh = '', o = {}) => ({ id, label, jenis: 'uang', contoh, ...o });
+const cepat = (id, label, target, opsi, mode = 'ganti') => ({ id, label, jenis: 'cepat', target, opsi, mode });
+
+const grupTempat = (kota = 'Banjarmasin') => ({ judul: 'Tempat dan tanggal surat', medan: [teks('kota', 'Kota', kota), tgl('tanggal', 'Tanggal surat', 0)] });
+const grupTtd = (label = 'Tanda tangan', bantuan) => ({ judul: label, medan: [{ id: 'ttd', jenis: 'ttd', label: 'Tanda tangan (opsional)', bantuan }] });
+const pakaiKop = (v) => !!v.kop;
+const grupKop = (c) => ({
+  judul: 'Kop surat',
+  medan: [
+    centang('kop', 'Pakai kop surat', c.aktif !== false),
+    teks('kop_nama', 'Nama instansi atau organisasi', c.nama, { tampil: pakaiKop }),
+    teks('kop_sub', 'Baris kedua (opsional)', c.sub || '', { tampil: pakaiKop }),
+    teks('kop_alamat', 'Alamat', c.alamat || '', { tampil: pakaiKop }),
+    teks('kop_kontak', 'Telepon, surel, atau situs (opsional)', c.kontak || '', { tampil: pakaiKop }),
+    { id: 'logo', jenis: 'logo', label: 'Logo (opsional)', tampil: pakaiKop },
+  ],
+});
+const grupTujuan = (c = {}) => ({
+  judul: 'Ditujukan kepada',
+  medan: [
+    teks('kepada_nama', 'Nama penerima surat', c.nama == null ? 'Bapak Hendra Wijaya' : c.nama, { bantuan: 'Tulis lengkap dengan sapaan, misalnya Bapak atau Ibu.' }),
+    teks('kepada_jabatan', 'Jabatan penerima', c.jabatan == null ? 'Manajer Personalia' : c.jabatan),
+    teks('perusahaan', c.labelInstansi || 'Nama perusahaan atau instansi', c.instansi == null ? 'PT Sinar Harapan Mandiri' : c.instansi),
+    teks('kepada_alamat', 'Alamat penerima', 'di tempat', { bantuan: 'Cukup "di tempat" bila surat diantar langsung.' }),
+  ],
+});
+const grupDiri = (o = {}) => ({
+  judul: o.judul || 'Data diri',
+  medan: [
+    teks('nama', 'Nama lengkap', o.nama || 'Rina Kartika'),
+    teks('jabatan', 'Jabatan', o.jabatan || 'Staf Administrasi'),
+    teks('bagian', 'Bagian atau divisi', o.bagian || 'Keuangan'),
+    teks('nik', 'Nomor induk karyawan (opsional)', ''),
+  ],
+});
+
+// ---------------------------------------------------------------- pembantu susunan
+const TITIK = '........................................';
+const ada = (x) => String(x == null ? '' : x).trim() !== '';
+const isi = (x, cadangan = TITIK) => (ada(x) ? String(x).trim() : cadangan);
+const tanpaTitik = (x) => String(x || '').trim().replace(/[.\s]+$/, '');
+const kecilAwal = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const baris = (...xs) => xs.filter(ada).map((x) => String(x).trim()).join('\n');
+const tempatTanggal = (v) => isi(v.kota, '..........') + ', ' + (tanggal(v.tanggal) || '....................');
+const P = (x, o = {}) => ({ j: 'p', isi: x, rata: 'j', ...o });
+const J = (h = 1) => ({ j: 'jarak', h });
+const judulSurat = (t) => ({ j: 'p', isi: [{ t, b: true, u: true }], rata: 'c', s: 1, kw: true });
+const KIRI = 1; // inden daftar data (cm)
+
+export function sapaan(nama) {
+  const n = String(nama || '').trim().toLowerCase();
+  if (/^(bapak|bpk\.?|pak|tuan|sdr\.?|saudara)(\s|$)/.test(n)) return 'Bapak';
+  if (/^(ibu|bu|nyonya|ny\.?|sdri\.?|saudari)(\s|$)/.test(n)) return 'Ibu';
+  return 'Bapak/Ibu';
+}
+const tanpaSapaan = (nama) => String(nama || '').trim().replace(/^(bapak|bpk\.?|pak|ibu|bu|sdr\.?|sdri\.?|saudara|saudari|tuan|nyonya|ny\.?)\s+/i, '');
+const tujuan = (v) => ({ j: 'p', isi: baris('Kepada Yth.', isi(v.kepada_nama), v.kepada_jabatan, v.perusahaan, isi(v.kepada_alamat, 'di tempat')) });
+const tujuanBebas = (v) => ({ j: 'p', isi: baris('Kepada Yth.', isi(v.kepada, TITIK)) });
+const kop = (v, g) => (v.kop ? {
+  j: 'kop', logo: g.logo || null,
+  baris: [{ t: v.kop_nama, ukuran: 'besar', b: true }, { t: v.kop_sub, ukuran: 'sedang', b: true }, { t: v.kop_alamat }, { t: v.kop_kontak }],
+} : null);
+const dataDiri = (v) => [['Nama', isi(v.nama)], ['Jabatan', isi(v.jabatan)], ['Bagian', isi(v.bagian)]].concat(ada(v.nik) ? [['NIK karyawan', v.nik.trim()]] : []);
+
+function waktu(v, kata = 'hari') {
+  if (!v.mulai) return 'pada hari ........, tanggal ....................';
+  const n = jumlahHari(v.mulai, v.selesai || v.mulai);
+  if (n <= 1) return 'pada hari ' + hariTanggal(v.mulai);
+  return 'selama ' + angkaKurung(n) + ' ' + kata + ', yaitu pada tanggal ' + rentangTanggal(v.mulai, v.selesai);
+}
+
+// "Label: isi" per baris -> pasangan untuk blok kv
+export function bacaRincian(teksRincian) {
+  return String(teksRincian || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf(':');
+    return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : [l, ''];
+  });
+}
+const butir = (teksDaftar) => String(teksDaftar || '').split('\n').map((l) => l.trim().replace(/^(\d+[.)]|[-*•])\s*/, '')).filter(Boolean);
+
+function ttdOrganisasi(v, g) {
+  const out = [];
+  const ketua = { atas: [ada(v.ketua_jabatan) ? v.ketua_jabatan.trim() + ',' : 'Hormat saya,'], nama: v.ketua_nama, gambar: g.ttd, garis: true, bawah: [v.ketua_nip] };
+  if (ada(v.sekretaris_nama)) {
+    out.push({ j: 'p', isi: 'Hormat kami,', rata: 'c', kw: true });
+    out.push({ j: 'ttd', kolom: [{ atas: [isi(v.sekretaris_jabatan, 'Sekretaris') + ','], nama: v.sekretaris_nama, garis: true, bawah: [v.sekretaris_nip] }, ketua] });
+  } else {
+    if (ada(v.ketua_jabatan)) ketua.atas = ['Hormat kami,', v.ketua_jabatan.trim() + ','];
+    out.push({ j: 'ttd', kolom: [ketua] });
+  }
+  if (v.mengetahui && ada(v.mengetahui_nama)) {
+    out.push(J());
+    out.push({ j: 'ttd', posisi: 'tengah', kolom: [{ atas: ['Mengetahui,', isi(v.mengetahui_jabatan, '') + ','], nama: v.mengetahui_nama, garis: true, bawah: [v.mengetahui_nip] }] });
+  }
+  return out;
+}
+const grupPenandaTangan = (c) => ({
+  judul: 'Penanda tangan',
+  medan: [
+    teks('ketua_nama', 'Nama penanda tangan utama', c.ketua),
+    teks('ketua_jabatan', 'Jabatan', c.ketuaJabatan, { bantuan: 'Kosongkan bila surat pribadi.' }),
+    teks('ketua_nip', 'NIP atau nomor anggota (opsional)', ''),
+    teks('sekretaris_nama', 'Nama penanda tangan kedua (opsional)', c.sekretaris || '', { bantuan: 'Misalnya sekretaris. Kosongkan bila cukup satu tanda tangan.' }),
+    teks('sekretaris_jabatan', 'Jabatan penanda tangan kedua', c.sekretarisJabatan || 'Sekretaris', { tampil: (v) => ada(v.sekretaris_nama) }),
+    teks('sekretaris_nip', 'NIP atau nomor anggota (opsional)', '', { tampil: (v) => ada(v.sekretaris_nama) }),
+    centang('mengetahui', 'Tambah kolom "Mengetahui"', false),
+    teks('mengetahui_nama', 'Nama yang mengetahui', c.mengetahui || '', { tampil: (v) => v.mengetahui }),
+    teks('mengetahui_jabatan', 'Jabatan yang mengetahui', c.mengetahuiJabatan || '', { tampil: (v) => v.mengetahui }),
+    teks('mengetahui_nip', 'NIP (opsional)', '', { tampil: (v) => v.mengetahui }),
+    { id: 'ttd', jenis: 'ttd', label: 'Tanda tangan penanda tangan utama (opsional)' },
+  ],
+});
+
+const MARGIN = { atas: 2.5, kanan: 2.5, bawah: 2.5, kiri: 3 };
+const MARGIN_KOP = { atas: 1.5, kanan: 2.5, bawah: 2.5, kiri: 3 };
+const MARGIN_RAPAT = { atas: 1.5, kanan: 2, bawah: 1.5, kiri: 2 };
+
+// ---------------------------------------------------------------- templat
+export const TEMPLAT = {
+  'izin-kerja': {
+    nama: 'Surat izin tidak masuk kerja',
+    kelompok: [
+      grupDiri(),
+      grupTujuan(),
+      {
+        judul: 'Izin',
+        medan: [
+          cepat('alasan_cepat', 'Pilih alasan', 'alasan', [
+            ['Sakit', 'sedang sakit dan perlu beristirahat sesuai anjuran dokter', { lampiran: true }],
+            ['Keperluan keluarga', 'ada keperluan keluarga yang tidak dapat ditinggalkan', { lampiran: false }],
+            ['Mendampingi keluarga sakit', 'harus mendampingi anggota keluarga yang sedang dirawat di rumah sakit', { lampiran: false }],
+            ['Keluarga berduka', 'ada anggota keluarga yang meninggal dunia', { lampiran: false }],
+            ['Acara keluarga', 'menghadiri acara pernikahan keluarga di luar kota', { lampiran: false }],
+            ['Mengurus dokumen', 'harus mengurus dokumen penting yang tidak dapat diwakilkan', { lampiran: false }],
+          ]),
+          area('alasan', 'Alasan (lanjutan kata "karena")', 'sedang sakit dan perlu beristirahat sesuai anjuran dokter'),
+          tgl('mulai', 'Tidak masuk mulai', 1, { kerja: true }),
+          tgl('selesai', 'Sampai tanggal', 1, { kerja: true, bantuan: 'Samakan dengan tanggal mulai bila hanya satu hari.' }),
+          centang('lampiran', 'Lampirkan surat keterangan dokter', true),
+        ],
+      },
+      grupTempat(),
+      grupTtd(),
+    ],
+    susun(v, g) {
+      const s = sapaan(v.kepada_nama);
+      return {
+        judul: 'Surat izin tidak masuk kerja' + (ada(v.nama) ? ' - ' + v.nama.trim() : ''),
+        blok: [
+          { j: 'kepala', baris: [['Hal', 'Izin tidak masuk kerja']], kanan: tempatTanggal(v) }, J(),
+          tujuan(v), J(),
+          P('Dengan hormat,'), J(),
+          P('Saya yang bertanda tangan di bawah ini:'),
+          { j: 'kv', baris: dataDiri(v), kiri: KIRI },
+          P('dengan ini memberitahukan bahwa saya tidak dapat masuk kerja ' + waktu(v) + ' karena ' + isi(tanpaTitik(v.alasan)) + '.' +
+            (v.lampiran ? ' Sebagai bahan pertimbangan, bersama surat ini saya lampirkan surat keterangan dokter.' : '')), J(),
+          P('Pekerjaan yang tertunda akan saya selesaikan setelah kembali bekerja. Demikian surat izin ini saya sampaikan. Atas perhatian dan pengertian ' + s + ', saya ucapkan terima kasih.'), J(),
+          { j: 'ttd', kolom: [{ atas: ['Hormat saya,'], nama: v.nama, gambar: g.ttd }] },
+        ],
+      };
+    },
+  },
+
+  'izin-sekolah': {
+    nama: 'Surat izin sekolah',
+    kelompok: [
+      { judul: 'Orang tua atau wali', medan: [teks('ortu', 'Nama orang tua atau wali', 'Ahmad Fauzi'), pilih('hubungan', 'Hubungan dengan siswa', [['orang tua', 'Orang tua'], ['wali', 'Wali'], ['orang tua/wali', 'Orang tua/wali']], 'orang tua')] },
+      { judul: 'Siswa', medan: [teks('siswa', 'Nama siswa', 'Nabila Putri'), teks('kelas', 'Kelas', 'VIII B'), teks('nis', 'NIS atau NISN (opsional)', ''), teks('sekolah', 'Nama sekolah', 'SMP Tunas Harapan')] },
+      { judul: 'Ditujukan kepada', medan: [teks('guru', 'Nama atau sebutan guru', 'Bapak/Ibu Wali Kelas VIII B', { bantuan: 'Bisa nama wali kelas, misalnya Ibu Sri Wahyuni.' })] },
+      {
+        judul: 'Izin',
+        medan: [
+          cepat('alasan_cepat', 'Pilih alasan', 'alasan', [
+            ['Sakit', 'sakit dan perlu beristirahat di rumah'],
+            ['Berobat', 'harus berobat ke dokter'],
+            ['Keperluan keluarga', 'ada keperluan keluarga yang tidak dapat ditinggalkan', { lampiran: false }],
+            ['Acara keluarga', 'mengikuti acara keluarga di luar kota', { lampiran: false }],
+            ['Keluarga berduka', 'ada anggota keluarga yang meninggal dunia', { lampiran: false }],
+          ]),
+          area('alasan', 'Alasan (lanjutan kata "karena")', 'sakit dan perlu beristirahat di rumah'),
+          tgl('mulai', 'Tidak masuk mulai', 0, { kerja: true }),
+          tgl('selesai', 'Sampai tanggal', 0, { kerja: true }),
+          centang('lampiran', 'Lampirkan surat keterangan dokter', false),
+        ],
+      },
+      grupTempat(),
+      grupTtd(),
+    ],
+    susun(v, g) {
+      const s = sapaan(v.guru);
+      return {
+        judul: 'Surat izin sekolah' + (ada(v.siswa) ? ' - ' + v.siswa.trim() : ''),
+        blok: [
+          P(tempatTanggal(v), { rata: 'r' }), J(),
+          { j: 'p', isi: baris('Kepada Yth.', isi(v.guru), v.sekolah, 'di tempat') }, J(),
+          P('Dengan hormat,'), J(),
+          P('Saya yang bertanda tangan di bawah ini, ' + (v.hubungan || 'orang tua') + ' dari:'),
+          { j: 'kv', baris: [['Nama', isi(v.siswa)], ['Kelas', isi(v.kelas)]].concat(ada(v.nis) ? [['NIS', v.nis.trim()]] : []), kiri: KIRI },
+          P('memberitahukan bahwa anak saya tidak dapat mengikuti pelajaran ' + waktu(v) + ' karena ' + isi(tanpaTitik(v.alasan)) + '.' +
+            (v.lampiran ? ' Bersama surat ini saya lampirkan surat keterangan dokter.' : '')), J(),
+          P('Oleh karena itu, saya mohon ' + s + ' berkenan memberikan izin. Atas perhatian ' + s + ', saya ucapkan terima kasih.'), J(),
+          { j: 'ttd', kolom: [{ atas: ['Hormat saya,', (v.hubungan === 'wali' ? 'Wali murid' : v.hubungan === 'orang tua/wali' ? 'Orang tua/wali murid' : 'Orang tua murid') + ','], nama: v.ortu, gambar: g.ttd }] },
+        ],
+      };
+    },
+  },
+
+  kuasa: {
+    nama: 'Surat kuasa',
+    kelompok: [
+      {
+        judul: 'Pemberi kuasa',
+        medan: [teks('p1_nama', 'Nama lengkap', 'Ahmad Fauzi'), teks('p1_nik', 'NIK', '', { ph: '16 angka sesuai KTP' }), teks('p1_pekerjaan', 'Pekerjaan', 'Karyawan swasta'),
+          area('p1_alamat', 'Alamat', 'Jl. Merdeka No. 10, RT 003 RW 001, Banjarmasin')],
+      },
+      {
+        judul: 'Penerima kuasa',
+        medan: [teks('p2_nama', 'Nama lengkap', 'Siti Aminah'), teks('p2_nik', 'NIK', '', { ph: '16 angka sesuai KTP' }), teks('p2_pekerjaan', 'Pekerjaan', 'Wiraswasta'),
+          area('p2_alamat', 'Alamat', 'Jl. Kenanga No. 25, RT 005 RW 002, Banjarmasin')],
+      },
+      {
+        judul: 'Urusan yang dikuasakan',
+        medan: [
+          cepat('urusan_cepat', 'Pilih contoh urusan', 'urusan', [
+            ['Mengambil ijazah', 'mengambil ijazah asli dan transkrip nilai atas nama Pemberi Kuasa'],
+            ['Mengambil BPKB', 'mengambil Buku Pemilik Kendaraan Bermotor (BPKB) atas nama Pemberi Kuasa'],
+            ['Membayar pajak kendaraan', 'mengurus pembayaran pajak tahunan kendaraan bermotor atas nama Pemberi Kuasa, termasuk menandatangani dokumen yang diperlukan'],
+            ['Mengambil paket', 'mengambil paket kiriman atas nama Pemberi Kuasa'],
+            ['Mengurus dokumen', 'mengurus dan mengambil dokumen atas nama Pemberi Kuasa'],
+          ]),
+          area('urusan', 'Penerima kuasa diberi wewenang untuk', 'mengambil ijazah asli dan transkrip nilai atas nama Pemberi Kuasa'),
+          teks('alasan', 'Alasan memberi kuasa (opsional)', 'Pemberi Kuasa sedang bertugas di luar kota', { bantuan: 'Lanjutan kalimat "Surat kuasa ini dibuat karena".' }),
+          pilih('berlaku', 'Masa berlaku', [['selesai', 'Sampai urusan selesai'], ['tanggal', 'Sampai tanggal tertentu']], 'selesai'),
+          tgl('berlaku_sampai', 'Berlaku sampai', 30, { tampil: (v) => v.berlaku === 'tanggal' }),
+          centang('meterai', 'Tampilkan tempat meterai', true, { bantuan: 'Surat kuasa umumnya dibubuhi meterai Rp10.000 bila dipakai sebagai bukti.' }),
+        ],
+      },
+      grupTempat(),
+      grupTtd('Tanda tangan pemberi kuasa'),
+    ],
+    susun(v, g) {
+      const data = (p) => [['Nama', isi(v[p + '_nama'])], ['NIK', isi(v[p + '_nik'])], ['Pekerjaan', isi(v[p + '_pekerjaan'])], ['Alamat', isi(v[p + '_alamat'])]];
+      return {
+        judul: 'Surat kuasa' + (ada(v.p1_nama) ? ' - ' + v.p1_nama.trim() : ''),
+        blok: [
+          judulSurat('SURAT KUASA'), J(),
+          P('Yang bertanda tangan di bawah ini:'),
+          { j: 'kv', baris: data('p1'), kiri: KIRI },
+          P(['selanjutnya disebut ', { t: 'Pemberi Kuasa', b: true }, '.']), J(),
+          P('Dengan ini memberikan kuasa kepada:'),
+          { j: 'kv', baris: data('p2'), kiri: KIRI },
+          P(['selanjutnya disebut ', { t: 'Penerima Kuasa', b: true }, '.']), J(),
+          P('Penerima Kuasa diberi wewenang untuk ' + isi(tanpaTitik(v.urusan)) + '.' + (ada(v.alasan) ? ' Surat kuasa ini dibuat karena ' + tanpaTitik(v.alasan) + '.' : '')), J(),
+          P('Surat kuasa ini berlaku sejak ditandatangani ' + (v.berlaku === 'tanggal' ? 'sampai tanggal ' + (tanggal(v.berlaku_sampai) || '....................') : 'sampai urusan tersebut selesai') +
+            '. Demikian surat kuasa ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.'), J(),
+          { j: 'ttd', kolom: [{ atas: ['Penerima Kuasa,'], nama: v.p2_nama }, { atas: [tempatTanggal(v), 'Pemberi Kuasa,'], nama: v.p1_nama, meterai: !!v.meterai, gambar: g.ttd }] },
+        ],
+      };
+    },
+  },
+
+  pernyataan: {
+    nama: 'Surat pernyataan',
+    kelompok: [
+      {
+        judul: 'Data diri',
+        medan: [teks('nama', 'Nama lengkap', 'Rina Kartika'), teks('nik', 'NIK', '', { ph: '16 angka sesuai KTP' }), teks('ttl', 'Tempat, tanggal lahir', 'Banjarmasin, 14 Agustus 1998'),
+          teks('pekerjaan', 'Pekerjaan', 'Karyawan swasta'), area('alamat', 'Alamat', 'Jl. Merdeka No. 10, RT 003 RW 001, Banjarmasin')],
+      },
+      {
+        judul: 'Isi pernyataan',
+        medan: [
+          cepat('isi_cepat', 'Tambah pernyataan umum', 'pernyataan', [
+            ['Dokumen benar dan asli', 'Seluruh dokumen dan data yang saya lampirkan adalah benar dan sesuai dengan aslinya.'],
+            ['Bersedia ditempatkan', 'Saya bersedia ditempatkan di seluruh wilayah kerja perusahaan sesuai kebutuhan.'],
+            ['Belum menikah', 'Saya belum pernah menikah dan saat ini tidak terikat perkawinan dengan siapa pun.'],
+            ['Tidak terikat kerja', 'Saya tidak sedang terikat hubungan kerja dengan perusahaan atau instansi mana pun.'],
+            ['Mematuhi peraturan', 'Saya sanggup mematuhi seluruh peraturan dan tata tertib yang berlaku.'],
+          ], 'tambah'),
+          area('pernyataan', 'Pernyataan (satu baris untuk satu poin)', 'Seluruh dokumen dan data yang saya lampirkan adalah benar dan sesuai dengan aslinya.\nSaya bersedia ditempatkan di seluruh wilayah kerja perusahaan sesuai kebutuhan.', { baris: 4 }),
+          teks('keperluan', 'Keperluan (opsional)', 'melengkapi persyaratan lamaran kerja', { bantuan: 'Lanjutan kalimat "Surat pernyataan ini saya buat untuk".' }),
+          centang('sanksi', 'Tambahkan kalimat kesediaan menerima sanksi', true),
+          centang('meterai', 'Tampilkan tempat meterai', true),
+        ],
+      },
+      grupTempat(),
+      grupTtd(),
+    ],
+    susun(v, g) {
+      const poin = butir(v.pernyataan);
+      const blok = [
+        judulSurat('SURAT PERNYATAAN'), J(),
+        P('Saya yang bertanda tangan di bawah ini:'),
+        { j: 'kv', baris: [['Nama', isi(v.nama)], ['NIK', isi(v.nik)], ['Tempat, tanggal lahir', isi(v.ttl)], ['Pekerjaan', isi(v.pekerjaan)], ['Alamat', isi(v.alamat)]], kiri: KIRI },
+      ];
+      if (poin.length <= 1) blok.push(P('dengan ini menyatakan bahwa ' + kecilAwal(isi(tanpaTitik(poin[0]))) + '.'));
+      else blok.push(P('dengan ini menyatakan bahwa:'), { j: 'daftar', butir: poin, kiri: KIRI });
+      blok.push(J());
+      const akhir = [];
+      if (ada(v.keperluan)) akhir.push('Surat pernyataan ini saya buat untuk ' + tanpaTitik(v.keperluan) + '.');
+      if (v.sanksi) akhir.push('Apabila di kemudian hari pernyataan ini terbukti tidak benar, saya bersedia menerima sanksi sesuai ketentuan yang berlaku.');
+      if (akhir.length) blok.push(P(akhir.join(' ')), J());
+      blok.push(P('Demikian surat pernyataan ini saya buat dengan sebenar-benarnya, dalam keadaan sadar, dan tanpa paksaan dari pihak mana pun.'), J());
+      blok.push({ j: 'ttd', kolom: [{ atas: [tempatTanggal(v), 'Yang membuat pernyataan,'], nama: v.nama, meterai: !!v.meterai, gambar: g.ttd }] });
+      return { judul: 'Surat pernyataan' + (ada(v.nama) ? ' - ' + v.nama.trim() : ''), blok };
+    },
+  },
+
+  resign: {
+    nama: 'Surat pengunduran diri',
+    kelompok: [
+      grupDiri(),
+      grupTujuan(),
+      {
+        judul: 'Pengunduran diri',
+        medan: [
+          tgl('terakhir', 'Hari terakhir bekerja', 30, { kerja: true, bantuan: 'Umumnya paling cepat 30 hari setelah surat diserahkan.' }),
+          teks('sejak', 'Bekerja sejak (opsional)', 'Maret 2022', { bantuan: 'Contoh: Maret 2022.' }),
+          area('alasan', 'Alasan (opsional, lanjutan kata "karena")', 'ingin melanjutkan pendidikan ke jenjang yang lebih tinggi'),
+          centang('serah', 'Sebutkan kesediaan membantu serah terima pekerjaan', true),
+        ],
+      },
+      grupTempat(),
+      grupTtd(),
+    ],
+    susun(v, g) {
+      const s = sapaan(v.kepada_nama), pt = isi(v.perusahaan, 'perusahaan');
+      return {
+        judul: 'Surat pengunduran diri' + (ada(v.nama) ? ' - ' + v.nama.trim() : ''),
+        blok: [
+          { j: 'kepala', baris: [['Hal', 'Pengunduran diri']], kanan: tempatTanggal(v) }, J(),
+          tujuan(v), J(),
+          P('Dengan hormat,'), J(),
+          P('Saya yang bertanda tangan di bawah ini:'),
+          { j: 'kv', baris: dataDiri(v), kiri: KIRI },
+          P('dengan ini mengajukan pengunduran diri dari ' + pt + ', dengan hari terakhir bekerja pada ' + (hariTanggal(v.terakhir) || '....................') + '.' +
+            (ada(v.alasan) ? ' Keputusan ini saya ambil karena ' + tanpaTitik(v.alasan) + '.' : '')), J(),
+          P('Saya berterima kasih atas kesempatan dan pengalaman berharga selama bekerja di ' + pt + (ada(v.sejak) ? ' sejak ' + v.sejak.trim() : '') + '.' +
+            (v.serah ? ' Sampai hari terakhir, saya akan tetap menjalankan tugas dengan baik dan membantu proses serah terima pekerjaan.' : '')), J(),
+          P('Saya juga memohon maaf apabila selama bekerja terdapat kesalahan. Demikian surat ini saya sampaikan. Atas perhatian ' + s + ', saya ucapkan terima kasih.'), J(),
+          { j: 'ttd', kolom: [{ atas: ['Hormat saya,'], nama: v.nama, gambar: g.ttd }] },
+        ],
+      };
+    },
+  },
+
+  cuti: {
+    nama: 'Surat permohonan cuti',
+    kelompok: [
+      grupDiri(),
+      grupTujuan(),
+      {
+        judul: 'Cuti',
+        medan: [
+          pilih('jenis', 'Jenis cuti', [['cuti tahunan', 'Cuti tahunan'], ['cuti menikah', 'Cuti menikah'], ['cuti melahirkan', 'Cuti melahirkan'], ['cuti karena alasan penting', 'Cuti karena alasan penting'], ['cuti sakit', 'Cuti sakit']], 'cuti tahunan'),
+          tgl('mulai', 'Mulai cuti', 14, { kerja: true }),
+          tgl('selesai', 'Sampai tanggal', 18, { kerja: true }),
+          pilih('hitung', 'Cara menghitung lama cuti', [['5', 'Hari kerja Senin sampai Jumat'], ['6', 'Hari kerja Senin sampai Sabtu'], ['0', 'Semua hari (kalender)']], '5'),
+          area('keperluan', 'Keperluan (lanjutan kata "untuk")', 'menghadiri pernikahan saudara di Surabaya'),
+          teks('pengganti', 'Pekerjaan ditangani oleh (opsional)', 'Sdr. Dimas Pratama'),
+          teks('alamat_cuti', 'Alamat selama cuti (opsional)', ''),
+          centang('setuju', 'Tambah kolom persetujuan atasan', false),
+        ],
+      },
+      grupTempat(),
+      grupTtd(),
+    ],
+    susun(v, g) {
+      const s = sapaan(v.kepada_nama), hk = Number(v.hitung) || 0;
+      const n = v.mulai ? jumlahHari(v.mulai, v.selesai || v.mulai, hk) : 0, satuan = hk ? 'hari kerja' : 'hari';
+      const kapan = !v.mulai ? 'pada tanggal ....................' : n <= 1 && (!v.selesai || v.selesai === v.mulai) ? 'pada hari ' + hariTanggal(v.mulai) :
+        'selama ' + angkaKurung(n) + ' ' + satuan + ', yaitu pada tanggal ' + rentangTanggal(v.mulai, v.selesai);
+      const jenis = v.jenis || 'cuti tahunan';
+      const tambahan = [];
+      if (ada(v.pengganti)) tambahan.push('Selama cuti, pekerjaan saya akan ditangani oleh ' + tanpaTitik(v.pengganti) + '.');
+      if (ada(v.alamat_cuti)) tambahan.push('Selama menjalani cuti, saya dapat dihubungi di alamat ' + tanpaTitik(v.alamat_cuti) + '.');
+      const pemohon = { atas: ['Hormat saya,'], nama: v.nama, gambar: g.ttd };
+      return {
+        judul: 'Surat permohonan ' + jenis + (ada(v.nama) ? ' - ' + v.nama.trim() : ''),
+        blok: [
+          { j: 'kepala', baris: [['Hal', 'Permohonan ' + jenis]], kanan: tempatTanggal(v) }, J(),
+          tujuan(v), J(),
+          P('Dengan hormat,'), J(),
+          P('Saya yang bertanda tangan di bawah ini:'),
+          { j: 'kv', baris: dataDiri(v), kiri: KIRI },
+          P('mengajukan permohonan ' + jenis + ' ' + kapan + ', untuk ' + isi(tanpaTitik(v.keperluan)) + '.' + (tambahan.length ? ' ' + tambahan.join(' ') : '')), J(),
+          P('Demikian permohonan ini saya sampaikan. Atas perhatian dan persetujuan ' + s + ', saya ucapkan terima kasih.'), J(),
+          v.setuju
+            ? { j: 'ttd', kolom: [{ atas: ['Menyetujui,', isi(v.kepada_jabatan, 'Atasan langsung') + ','], nama: tanpaSapaan(v.kepada_nama), garis: true }, pemohon] }
+            : { j: 'ttd', kolom: [pemohon] },
+        ],
+      };
+    },
+  },
+
+  keterangan: {
+    nama: 'Surat keterangan',
+    margin: MARGIN_KOP,
+    kelompok: [
+      grupKop({ nama: 'PT SINAR HARAPAN MANDIRI', sub: 'Distributor Alat Tulis dan Perlengkapan Kantor', alamat: 'Jl. Ahmad Yani Km 5 No. 12, Banjarmasin 70249' }),
+      { judul: 'Judul dan nomor', medan: [teks('judul', 'Judul surat', 'SURAT KETERANGAN KERJA'), teks('nomor', 'Nomor surat', '045/SK-HRD/XII/2026')] },
+      { judul: 'Yang menerangkan', medan: [teks('pej_nama', 'Nama', 'Hendra Wijaya'), teks('pej_jabatan', 'Jabatan', 'Manajer Personalia'), teks('pej_nip', 'NIP atau nomor pegawai (opsional)', '')] },
+      {
+        judul: 'Yang diterangkan',
+        medan: [area('data', 'Data (satu baris "Label: isi")', 'Nama: Rina Kartika\nNIK karyawan: 2022.0317\nJabatan: Staf Administrasi\nAlamat: Jl. Merdeka No. 10, Banjarmasin', { baris: 5, bantuan: 'Contoh baris: Tempat, tanggal lahir: Banjarmasin, 14 Agustus 1998' })],
+      },
+      {
+        judul: 'Isi keterangan',
+        medan: [
+          area('isi', 'Keterangan (lanjutan dari data di atas)', 'adalah benar karyawan PT Sinar Harapan Mandiri sejak 1 Maret 2022 sampai sekarang dengan jabatan terakhir Staf Administrasi. Selama bekerja, yang bersangkutan menunjukkan dedikasi dan kinerja yang baik.', { baris: 4 }),
+          teks('keperluan', 'Keperluan (opsional)', 'persyaratan pengajuan kredit pemilikan rumah', { bantuan: 'Lanjutan kalimat "Surat keterangan ini diberikan untuk".' }),
+        ],
+      },
+      grupTempat(),
+      grupTtd('Tanda tangan yang menerangkan', 'Surat keterangan hanya sah bila ditandatangani pejabat atau pengurus yang berwenang.'),
+    ],
+    contohLain: [
+      {
+        nama: 'Keterangan domisili dari RT',
+        nilai: {
+          kop: true, kop_nama: 'RUKUN TETANGGA 005 RUKUN WARGA 002', kop_sub: 'KELURAHAN SUKAMAJU', kop_alamat: 'Sekretariat: Jl. Kenanga No. 3, Banjarmasin', kop_kontak: '',
+          judul: 'SURAT KETERANGAN DOMISILI', nomor: '012/RT.005/XII/2026', pej_nama: 'Mulyadi', pej_jabatan: 'Ketua RT 005', pej_nip: '',
+          data: 'Nama: Ahmad Fauzi\nNIK: \nTempat, tanggal lahir: Banjarmasin, 2 Mei 1990\nJenis kelamin: Laki-laki\nPekerjaan: Karyawan swasta\nAlamat: Jl. Kenanga No. 25, RT 005 RW 002',
+          isi: 'adalah benar warga kami yang berdomisili di alamat tersebut sejak tahun 2019 sampai sekarang.', keperluan: 'persyaratan pembukaan rekening bank',
+        },
+      },
+      {
+        nama: 'Keterangan kerja dari perusahaan',
+        nilai: {
+          kop: true, kop_nama: 'PT SINAR HARAPAN MANDIRI', kop_sub: 'Distributor Alat Tulis dan Perlengkapan Kantor', kop_alamat: 'Jl. Ahmad Yani Km 5 No. 12, Banjarmasin 70249', kop_kontak: '',
+          judul: 'SURAT KETERANGAN KERJA', nomor: '045/SK-HRD/XII/2026', pej_nama: 'Hendra Wijaya', pej_jabatan: 'Manajer Personalia', pej_nip: '',
+          data: 'Nama: Rina Kartika\nNIK karyawan: 2022.0317\nJabatan: Staf Administrasi\nAlamat: Jl. Merdeka No. 10, Banjarmasin',
+          isi: 'adalah benar karyawan PT Sinar Harapan Mandiri sejak 1 Maret 2022 sampai sekarang dengan jabatan terakhir Staf Administrasi. Selama bekerja, yang bersangkutan menunjukkan dedikasi dan kinerja yang baik.',
+          keperluan: 'persyaratan pengajuan kredit pemilikan rumah',
+        },
+      },
+    ],
+    susun(v, g) {
+      const data = bacaRincian(v.data).map(([k, x]) => [k, isi(x)]);
+      const blok = [kop(v, g), v.kop ? J() : null,
+        judulSurat(isi(v.judul, 'SURAT KETERANGAN')),
+        ada(v.nomor) ? { j: 'p', isi: 'Nomor: ' + v.nomor.trim(), rata: 'c' } : null, J(),
+        P('Yang bertanda tangan di bawah ini:'),
+        { j: 'kv', baris: [['Nama', isi(v.pej_nama)], ['Jabatan', isi(v.pej_jabatan)]], kiri: KIRI, acuan: ['Nama', 'Jabatan'].concat(data.map(([k]) => k)) },
+        P('dengan ini menerangkan bahwa:'),
+        data.length ? { j: 'kv', baris: data, kiri: KIRI, acuan: ['Nama', 'Jabatan'].concat(data.map(([k]) => k)) } : null,
+        P(isi(tanpaTitik(v.isi)) + '.'), J(),
+        P((ada(v.keperluan) ? 'Surat keterangan ini diberikan untuk ' + tanpaTitik(v.keperluan) + '. ' : '') + 'Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.'), J(),
+        { j: 'ttd', kolom: [{ atas: [tempatTanggal(v), isi(v.pej_jabatan, '') + ','], nama: v.pej_nama, garis: true, bawah: [ada(v.pej_nip) ? 'NIP ' + v.pej_nip.trim().replace(/^nip\.?\s*/i, '') : ''], gambar: g.ttd }] },
+      ];
+      return { judul: tanpaTitik(isi(v.judul, 'Surat keterangan')), blok };
+    },
+  },
+
+  permohonan: {
+    nama: 'Surat permohonan',
+    margin: MARGIN_KOP,
+    kelompok: [
+      grupKop({ nama: 'KARANG TARUNA BINA REMAJA', sub: 'KELURAHAN SUKAMAJU', alamat: 'Sekretariat: Jl. Kenanga No. 3, Banjarmasin' }),
+      { judul: 'Nomor dan hal', medan: [teks('nomor', 'Nomor surat (opsional)', '015/KT-BR/XII/2026'), teks('lampiran', 'Lampiran (opsional)', '-'), teks('hal', 'Hal', 'Permohonan izin penggunaan lapangan')] },
+      { judul: 'Ditujukan kepada', medan: [area('kepada', 'Kepada Yth.', 'Bapak Lurah Sukamaju\ndi tempat', { baris: 3 })] },
+      {
+        judul: 'Isi surat',
+        medan: [
+          area('pembuka', 'Paragraf pembuka', 'Sehubungan dengan rencana pertandingan persahabatan bola voli antar-RT, kami bermaksud memohon izin menggunakan lapangan Kelurahan Sukamaju pada:', { baris: 4 }),
+          area('rincian', 'Rincian (opsional, satu baris "Label: isi")', 'Hari, tanggal: Minggu, 21 Desember 2026\nWaktu: 07.00 sampai 12.00 WITA\nTempat: Lapangan Kelurahan Sukamaju', { baris: 4 }),
+          area('penutup', 'Paragraf penutup', 'Besar harapan kami Bapak berkenan memberikan izin. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.', { baris: 3 }),
+        ],
+      },
+      grupTempat(),
+      grupPenandaTangan({ ketua: 'Rizky Ananda', ketuaJabatan: 'Ketua', sekretaris: 'Dewi Lestari', mengetahui: 'Mulyadi', mengetahuiJabatan: 'Ketua RT 005' }),
+    ],
+    contohLain: [
+      {
+        nama: 'Permohonan magang (pribadi)',
+        nilai: {
+          kop: false, nomor: '', lampiran: '1 berkas', hal: 'Permohonan magang', kepada: 'Bapak/Ibu Pimpinan PT Sinar Harapan Mandiri\ndi tempat',
+          pembuka: 'Saya, Nabila Putri, mahasiswa Program Studi Administrasi Bisnis, bermaksud mengajukan permohonan magang di perusahaan yang Bapak/Ibu pimpin dengan rincian sebagai berikut:',
+          rincian: 'Waktu magang: 2 Februari sampai 30 April 2027\nBidang yang diminati: Administrasi dan keuangan',
+          penutup: 'Sebagai bahan pertimbangan, saya lampirkan surat pengantar dari kampus dan daftar riwayat hidup. Atas perhatian dan kesempatan yang diberikan, saya ucapkan terima kasih.',
+          ketua_nama: 'Nabila Putri', ketua_jabatan: '', ketua_nip: '', sekretaris_nama: '', mengetahui: false,
+        },
+      },
+    ],
+    susun(v, g) {
+      const rinci = bacaRincian(v.rincian);
+      const blok = [kop(v, g), v.kop ? J() : null,
+        { j: 'kepala', baris: [['Nomor', v.nomor], ['Lampiran', v.lampiran], ['Hal', v.hal]].filter(([, x]) => ada(x)).map(([k, x]) => [k, x.trim()]), kanan: tempatTanggal(v) }, J(),
+        tujuanBebas(v), J(),
+        P('Dengan hormat,'), J(),
+        P(isi(v.pembuka)),
+        rinci.length ? { j: 'kv', baris: rinci, kiri: KIRI } : null, J(),
+        P(isi(v.penutup)), J(),
+        ...ttdOrganisasi(v, g),
+      ];
+      return { judul: ada(v.hal) ? v.hal.trim() : 'Surat permohonan', blok };
+    },
+  },
+
+  undangan: {
+    nama: 'Surat undangan',
+    margin: MARGIN_KOP,
+    kelompok: [
+      grupKop({ nama: 'RUKUN TETANGGA 005 RUKUN WARGA 002', sub: 'KELURAHAN SUKAMAJU', alamat: 'Sekretariat: Jl. Kenanga No. 3, Banjarmasin' }),
+      { judul: 'Nomor dan hal', medan: [teks('nomor', 'Nomor surat (opsional)', '007/RT.005/XII/2026'), teks('lampiran', 'Lampiran (opsional)', '-'), teks('hal', 'Hal', 'Undangan rapat warga')] },
+      { judul: 'Ditujukan kepada', medan: [area('kepada', 'Kepada Yth.', 'Bapak/Ibu Warga RT 005\ndi tempat', { baris: 3 })] },
+      {
+        judul: 'Acara',
+        medan: [
+          area('pembuka', 'Paragraf pembuka', 'Mengharap kehadiran Bapak/Ibu pada rapat warga yang akan dilaksanakan pada:', { baris: 3 }),
+          tgl('hari', 'Tanggal acara', 7),
+          teks('waktu', 'Waktu', '19.30 WITA sampai selesai'),
+          teks('tempat', 'Tempat', 'Rumah Ketua RT 005, Jl. Kenanga No. 3'),
+          area('acara', 'Acara (satu baris untuk satu acara)', 'Pembahasan iuran kebersihan\nPersiapan kerja bakti akhir tahun\nLain-lain', { baris: 3 }),
+          area('penutup', 'Paragraf penutup', 'Mengingat pentingnya acara tersebut, kami mengharapkan kehadiran Bapak/Ibu tepat waktu. Atas perhatiannya, kami ucapkan terima kasih.', { baris: 3 }),
+        ],
+      },
+      grupTempat(),
+      grupPenandaTangan({ ketua: 'Mulyadi', ketuaJabatan: 'Ketua RT 005', sekretaris: 'Siti Rahmah', sekretarisJabatan: 'Sekretaris', mengetahui: '', mengetahuiJabatan: 'Ketua RW 002' }),
+    ],
+    susun(v, g) {
+      const acara = butir(v.acara);
+      const teksAcara = acara.length > 1 ? acara.map((a, i) => (i + 1) + '. ' + a).join('\n') : isi(acara[0]);
+      const blok = [kop(v, g), v.kop ? J() : null,
+        { j: 'kepala', baris: [['Nomor', v.nomor], ['Lampiran', v.lampiran], ['Hal', v.hal]].filter(([, x]) => ada(x)).map(([k, x]) => [k, x.trim()]), kanan: tempatTanggal(v) }, J(),
+        tujuanBebas(v), J(),
+        P('Dengan hormat,'), J(),
+        P(isi(v.pembuka)),
+        { j: 'kv', baris: [['Hari, tanggal', hariTanggal(v.hari) || TITIK], ['Waktu', isi(v.waktu)], ['Tempat', isi(v.tempat)], ['Acara', teksAcara]], kiri: KIRI }, J(),
+        P(isi(v.penutup)), J(),
+        ...ttdOrganisasi(v, g),
+      ];
+      return { judul: ada(v.hal) ? v.hal.trim() : 'Surat undangan', blok };
+    },
+  },
+
+  kuitansi: {
+    nama: 'Kuitansi',
+    margin: MARGIN_RAPAT,
+    tampilan: { ukuran: 11, spasi: 1 },
+    kelompok: [
+      {
+        judul: 'Isi kuitansi',
+        medan: [
+          teks('nomor', 'Nomor kuitansi', 'KW-012/XII/2026'),
+          teks('dari', 'Sudah terima dari', 'Budi Santoso'),
+          uang('jumlah', 'Jumlah uang', '5500000'),
+          area('untuk', 'Untuk pembayaran', 'Sewa kios nomor 12 untuk bulan Januari 2027', { baris: 2 }),
+          pilih('gaya', 'Gaya terbilang', [['judul', 'Lima Juta Rupiah'], ['kalimat', 'Lima juta rupiah'], ['besar', 'LIMA JUTA RUPIAH']], 'judul'),
+          centang('pagar', 'Beri tanda # di awal dan akhir terbilang', true),
+        ],
+      },
+      {
+        judul: 'Penerima uang',
+        medan: [
+          teks('penerima', 'Nama penerima', 'Nurhayati'),
+          teks('penerima_jabatan', 'Keterangan penerima (opsional)', 'Pemilik kios'),
+          pilih('meterai', 'Tempat meterai', [['otomatis', 'Otomatis (di atas Rp5 juta)'], ['ya', 'Selalu tampilkan'], ['tidak', 'Jangan tampilkan']], 'otomatis'),
+        ],
+      },
+      { judul: 'Nama usaha (opsional)', medan: [teks('usaha_nama', 'Nama usaha', ''), teks('usaha_alamat', 'Alamat usaha', '')] },
+      grupTempat(),
+      { judul: 'Cetak', medan: [pilih('rangkap', 'Jumlah kuitansi per halaman', [['1', '1 kuitansi'], ['2', '2 kuitansi (asli dan salinan)'], ['3', '3 kuitansi']], '2')] },
+      grupTtd('Tanda tangan penerima'),
+    ],
+    susun(v, g) {
+      const n = bacaUang(v.jumlah);
+      let tb = n != null ? terbilangRupiah(n, v.gaya || 'judul') : '';
+      if (tb && v.pagar) tb = '# ' + tb + ' #';
+      const jumlahTeks = n != null ? rupiah(n) + (Math.round(n * 100) % 100 ? '' : ',-') : '';
+      const meterai = v.meterai === 'ya' || (v.meterai !== 'tidak' && n != null && n > 5000000);
+      const satu = {
+        j: 'kuitansi', judul: 'KUITANSI', nomor: v.nomor, dari: v.dari, terbilang: tb, untuk: v.untuk, jumlah: jumlahTeks, tempatTanggal: tempatTanggal(v),
+        peran: 'Yang menerima,', nama: v.penerima, jabatan: v.penerima_jabatan, meterai, gambar: g.ttd, usaha: { nama: v.usaha_nama, alamat: v.usaha_alamat },
+      };
+      const blok = [];
+      for (let i = 0; i < (Number(v.rangkap) || 1); i++) { if (i) blok.push({ j: 'potong' }); blok.push(satu); }
+      return { judul: 'Kuitansi' + (ada(v.nomor) ? ' ' + v.nomor.trim() : ''), blok, meterai, jumlah: n };
+    },
+  },
+
+  nota: {
+    nama: 'Nota',
+    margin: MARGIN_RAPAT,
+    tampilan: { ukuran: 11, spasi: 1 },
+    kelompok: [
+      { judul: 'Toko atau usaha', medan: [teks('toko', 'Nama toko', 'TOKO BERKAH JAYA'), teks('toko_alamat', 'Alamat', 'Jl. Veteran No. 88, Banjarmasin'), teks('toko_kontak', 'Telepon atau WhatsApp (opsional)', ''), { id: 'logo', jenis: 'logo', label: 'Logo (opsional)' }] },
+      { judul: 'Nota', medan: [teks('nomor', 'Nomor nota', 'NT-0123'), teks('pembeli', 'Nama pembeli', 'Bapak Andi Saputra'), teks('pembeli_alamat', 'Alamat pembeli (opsional)', '')] },
+      {
+        judul: 'Barang',
+        medan: [
+          {
+            id: 'barang', jenis: 'barang', label: 'Daftar barang',
+            contoh: [
+              { nama: 'Kertas HVS A4 70 gram', qty: '5', satuan: 'rim', harga: '52000' },
+              { nama: 'Tinta printer hitam', qty: '2', satuan: 'botol', harga: '35000' },
+              { nama: 'Map plastik', qty: '20', satuan: 'lembar', harga: '2500' },
+            ],
+          },
+          uang('diskon', 'Potongan harga (opsional)', ''),
+          uang('biaya', 'Ongkos kirim atau biaya lain (opsional)', ''),
+          uang('dp', 'Uang muka yang sudah dibayar (opsional)', ''),
+          centang('terbilang', 'Tulis total dengan huruf (terbilang)', true),
+          area('catatan', 'Catatan (opsional)', 'Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan.', { baris: 2 }),
+        ],
+      },
+      { judul: 'Tempat, tanggal, dan penanda tangan', medan: [teks('kota', 'Kota', 'Banjarmasin'), tgl('tanggal', 'Tanggal nota', 0), teks('penjual', 'Nama penjual atau kasir (opsional)', '')] },
+      grupTtd('Tanda tangan penjual'),
+    ],
+    susun(v, g) {
+      const rows = (v.barang || []).filter((r) => ada(r.nama) || ada(r.harga));
+      let sub = 0;
+      const baris2 = rows.map((r, i) => {
+        const q = bacaUang(r.qty), h = bacaUang(r.harga);
+        const j = q != null && h != null ? Math.round(q * h * 100) / 100 : null;
+        if (j != null) sub += j;
+        const qt = q != null ? String(q).replace('.', ',') + (ada(r.satuan) ? ' ' + r.satuan.trim() : '') : '';
+        return [String(i + 1), String(r.nama || ''), qt, h != null ? uangPolos(h) : '', j != null ? uangPolos(j) : ''];
+      });
+      const diskon = bacaUang(v.diskon) || 0, biaya = bacaUang(v.biaya) || 0, dp = bacaUang(v.dp) || 0;
+      const total = Math.max(0, sub - diskon + biaya);
+      const kaki = [];
+      if (diskon || biaya) kaki.push(['Jumlah', uangPolos(sub)]);
+      if (diskon) kaki.push(['Potongan', '-' + uangPolos(diskon)]);
+      if (biaya) kaki.push(['Biaya lain', uangPolos(biaya)]);
+      kaki.push(['Total', uangPolos(total)]);
+      if (dp) { kaki.push(['Uang muka', uangPolos(dp)]); kaki.push(['Sisa pembayaran', uangPolos(Math.max(0, total - dp))]); }
+      const blok = [
+        { j: 'kop', logo: g.logo || null, baris: [{ t: v.toko, ukuran: 'besar', b: true }, { t: v.toko_alamat }, { t: v.toko_kontak }] }, J(0.6),
+        { j: 'p', isi: [{ t: 'NOTA', b: true }], rata: 'c', s: 3, kw: true }, J(0.4),
+        { j: 'kepala', baris: [['Nomor', isi(v.nomor, '..........')], ['Kepada', isi(v.pembeli)]].concat(ada(v.pembeli_alamat) ? [['Alamat', v.pembeli_alamat.trim()]] : []), kanan: tempatTanggal(v) }, J(0.6),
+        {
+          j: 'tabel', kolom: [{ judul: 'No.', lebar: 7, rata: 'c' }, { judul: 'Nama barang', lebar: 41, rata: 'l' }, { judul: 'Banyak', lebar: 16, rata: 'c' }, { judul: 'Harga (Rp)', lebar: 17, rata: 'r' }, { judul: 'Jumlah (Rp)', lebar: 19, rata: 'r' }],
+          baris: baris2.length ? baris2 : [['', '', '', '', '']], kaki,
+        },
+      ];
+      if (v.terbilang && total > 0) blok.push(J(0.4), { j: 'p', isi: [{ t: 'Terbilang: ', b: true }, { t: terbilangRupiah(total, 'kalimat'), i: true }] });
+      if (ada(v.catatan)) blok.push(J(0.4), { j: 'p', isi: 'Catatan: ' + v.catatan.trim(), s: -1 });
+      blok.push(J(), { j: 'ttd', kolom: [{ atas: ['Tanda terima,'], nama: tanpaSapaan(v.pembeli), kurung: true, tebal: false }, { atas: ['Hormat kami,'], nama: ada(v.penjual) ? v.penjual : '', kurung: true, tebal: false, gambar: g.ttd }] });
+      return { judul: 'Nota' + (ada(v.nomor) ? ' ' + v.nomor.trim() : ''), blok, total };
+    },
+  },
+};
+
+function uangPolos(n) {
+  const neg = n < 0;
+  n = Math.abs(n);
+  const b = Math.floor(n + 1e-9), s = Math.round((n - b) * 100);
+  return (neg ? '-' : '') + ribuan(b) + (s ? ',' + String(s).padStart(2, '0') : '');
+}
+
+export const BAWAAN_TAMPILAN = { kertas: 'A4', huruf: 'serif', ukuran: 12, spasi: 1.15 };
+export function marginTemplat(t, v) {
+  const m = t.margin === MARGIN_KOP && !v.kop ? MARGIN : t.margin || MARGIN;
+  return m;
+}

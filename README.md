@@ -1,2 +1,21 @@
-# suratku
-Suratku: buat surat izin, surat kuasa, kuitansi, dan nota online. Unduh PDF atau Word.
+# Suratku
+
+https://rahmat24434.github.io/suratku/
+
+Buat surat izin kerja, surat izin sekolah, surat kuasa, surat pernyataan, surat pengunduran diri, surat permohonan cuti, surat keterangan, surat permohonan, surat undangan, kuitansi, dan nota. Pratinjau langsung, unduh PDF atau Word (.docx), cetak, atau salin teks untuk WhatsApp. Semua berjalan di peramban; isian tidak dikirim ke server.
+
+Situs statis untuk GitHub Pages, tanpa server dan tanpa iklan. Dukung lewat [Saweria](https://saweria.co/raditsalju).
+
+## Membangun ulang
+
+```
+python3 _src/build.py     # halaman, sitemap, manifest, dan service worker
+python3 _src/gambar.py    # ikon dan og.png (perlu Playwright)
+```
+
+- `assets/js/mesin.js`: tata letak dokumen, pratinjau SVG, dan penulis PDF.
+- `assets/js/docx.js`: penulis berkas Word.
+- `assets/js/templat.js`: isian dan susunan setiap jenis surat.
+- `_src/fonts.py`: subset huruf dokumen (Liberation, SIL OFL) dan tabel lebar huruf.
+
+Lisensi huruf ada di folder `LISENSI`.
