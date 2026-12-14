@@ -12,6 +12,8 @@ SAWERIA = "https://saweria.co/raditsalju"
 HARI_INI = datetime.date.today().isoformat()
 
 SAUDARA = [
+    ("https://rahmat24434.github.io/pangkatku/", "Pangkatku", "Angka kredit, kenaikan pangkat, dan pensiun PNS"),
+    ("https://rahmat24434.github.io/bendaharaku/", "Bendaharaku", "Hitung pajak belanja dan honorarium"),
     ("https://rahmat24434.github.io/cvku/", "CVku", "Buat CV ATS dan surat lamaran kerja"),
     ("https://rahmat24434.github.io/pasfotoku/", "PasFotoku", "Ganti latar pas foto merah atau biru"),
     ("https://rahmat24434.github.io/alatku/", "Alatku", "Kompres PDF dan foto, ubah ukuran gambar"),
@@ -25,6 +27,12 @@ SAUDARA = [
 UU_METERAI = "https://jdih.setkab.go.id/PUUdoc/176264/UU_Nomor_10_Tahun_2020.pdf"
 DJP_METERAI = "https://pajak.go.id/id/bea-meterai"
 PP35 = "https://peraturan.go.id/files3/pp-no-35-tahun-2021_asli.pdf"
+PERMENDAGRI1 = "https://peraturan.go.id/files/bn144-2023.pdf"
+BKN24 = "https://peraturan.bpk.go.id/Details/140909/peraturan-bkn-no-24-tahun-2017"
+BKN7 = "https://peraturan.go.id/files/bn842-2021.pdf"
+PP11 = "https://peraturan.bpk.go.id/Details/5831/pp-no-11-tahun-2017"
+SKB2027 = "https://setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2027"
+KEPPRES42 = "https://setneg.go.id/baca/index/inilah_keppres_42_2025_tentang_cuti_bersama_tahun_2026_untuk_asn"
 
 
 def baca(p, mode="r"):
@@ -44,7 +52,7 @@ def sidik_isi(b):
 
 
 # ---------------------------------------------------------------- versi modul (urut sesuai ketergantungan)
-URUT = ["metrik", "angka", "mesin", "templat", "docx", "app", "beranda", "halaman-terbilang"]
+URUT = ["metrik", "angka", "libur", "mesin", "templat", "docx", "app", "beranda", "halaman-terbilang", "kalkulator-cuti"]
 V = {}
 for nama in URUT:
     p = f"assets/js/{nama}.js"
@@ -90,7 +98,7 @@ LOGO = ('<svg viewBox="0 0 30 34" aria-hidden="true"><path d="M3 1h17l7 7v24a1 1
         '<path d="M7 13h12M7 18h14M7 23h8" stroke="#233A8E" stroke-width="2" stroke-linecap="round"/>'
         '<circle cx="21.5" cy="26.5" r="4.3" fill="none" stroke="#6B3FA0" stroke-width="1.8"/></svg>')
 
-NAV = [("", "Semua surat"), ("kuitansi/", "Kuitansi"), ("terbilang/", "Terbilang"), ("format-surat-resmi/", "Format surat resmi")]
+NAV = [("", "Semua surat"), ("nota-dinas/", "Naskah dinas"), ("kalkulator-cuti-asn/", "Cuti ASN"), ("kuitansi/", "Kuitansi")]
 
 # slug, id templat, nama di daftar, keterangan singkat
 DAFTAR = {
@@ -106,6 +114,16 @@ DAFTAR = {
         ("surat-keterangan/", "keterangan", "Surat keterangan", "Kerja, domisili dari RT, dan lainnya"),
         ("surat-permohonan/", "permohonan", "Surat permohonan", "Izin tempat, magang, bantuan"),
         ("surat-undangan/", "undangan", "Surat undangan", "Rapat warga dan acara organisasi"),
+    ],
+    "Naskah dinas dan cuti ASN": [
+        ("nota-dinas/", "nota-dinas", "Nota dinas", "Kepala naskah sesuai Permendagri 1/2023"),
+        ("telaahan-staf/", "telaahan-staf", "Telaahan staf", "Persoalan sampai saran, enam bagian"),
+        ("surat-tugas/", "surat-tugas", "Surat tugas", "Dasar, pegawai yang ditugaskan, dan tugas"),
+        ("laporan-perjalanan-dinas/", "laporan-perjalanan-dinas", "Laporan perjalanan dinas", "Untuk kelengkapan SPJ perjalanan dinas"),
+        ("notula-rapat/", "notula-rapat", "Notula rapat", "Pimpinan, peserta, dan hasil rapat"),
+        ("daftar-hadir/", "daftar-hadir", "Daftar hadir", "Kolom tanda tangan berselang-seling"),
+        ("formulir-cuti-asn/", "formulir-cuti", "Formulir cuti ASN", "Format Peraturan BKN 24/2017"),
+        ("kalkulator-cuti-asn/", None, "Kalkulator cuti ASN", "Hari kerja, libur, dan sisa cuti"),
     ],
     "Uang dan jual beli": [
         ("kuitansi/", "kuitansi", "Kuitansi", "Terbilang dan meterai otomatis"),
@@ -294,7 +312,7 @@ def isi_cuti(akar):
 <p>Suratku menghitung hari Senin sampai Jumat di antara tanggal mulai dan tanggal selesai, lalu menuliskannya lengkap dengan terbilang, misalnya 3 (tiga) hari kerja. Bila kantormu masuk hari Sabtu, pilih hitungan Senin sampai Sabtu. Hari libur nasional tidak dikurangi otomatis, jadi periksa lagi angkanya bila cutimu melewati tanggal merah.</p></section>
 <section><h2>Pertanyaan umum</h2>{faq([
         ("Bisakah ada kolom tanda tangan atasan?", "Bisa. Centang <em>Tambah kolom persetujuan atasan</em>, maka kolom Menyetujui muncul di sebelah kiri tanda tanganmu."),
-        ("Apakah templat ini untuk ASN?", "Templat ini untuk karyawan swasta dan organisasi. Pegawai negeri memakai formulir cuti sesuai ketentuan kepegawaian di instansinya."),
+        ("Apakah templat ini untuk ASN?", f"Templat ini untuk karyawan swasta dan organisasi. PNS memakai <a href=\"{akar}formulir-cuti-asn/\">formulir permintaan dan pemberian cuti</a> sesuai Peraturan BKN 24/2017, dan lama cutinya bisa dihitung di <a href=\"{akar}kalkulator-cuti-asn/\">kalkulator cuti ASN</a>."),
     ])}</section>"""
 
 
@@ -381,6 +399,231 @@ def isi_nota(akar):
     ])}</section>"""
 
 
+SUMBER_PERMENDAGRI = [("Permendagri Nomor 1 Tahun 2023 tentang Tata Naskah Dinas di Lingkungan Pemerintah Daerah", PERMENDAGRI1)]
+CATATAN_DINAS = ('<p class="catatan">Susunan di Suratku mengikuti contoh dalam lampiran Permendagri 1/2023. Kepala daerah menetapkan tata naskah dinas di daerahnya sendiri, '
+                 'jadi jenis huruf, ukuran kertas, penomoran, dan kode klasifikasi arsip ikuti peraturan kepala daerah dan kebiasaan di instansimu.</p>')
+
+
+def isi_nota_dinas(akar):
+    return f"""
+<section><h2>Kapan memakai nota dinas</h2>
+<p>Nota dinas adalah naskah dinas korespondensi internal. Permendagri 1/2023 menyebutnya sarana komunikasi kedinasan antarpejabat, dari atasan kepada bawahan, atau dari bawahan kepada atasan. Untuk surat ke luar instansi, pakai surat dinas.</p></section>
+<section><h2>Susunan nota dinas</h2>
+<ol>
+<li>Kop naskah dinas perangkat daerah, lalu judul NOTA DINAS.</li>
+<li>Kepala nota dinas: Yth., Dari, Tembusan, Tanggal, Nomor, Sifat, Lampiran, dan Hal.</li>
+<li>Isi: alasan, rincian yang diusulkan, dan penutup singkat.</li>
+<li>Kaki: nama jabatan, tanda tangan, nama, pangkat atau golongan, dan NIP.</li>
+</ol>
+<p>Tempat dan tanggal tidak ditulis lagi di atas tanda tangan karena tanggal sudah tercantum di kepala nota dinas.</p>
+{CATATAN_DINAS}
+{sumber(SUMBER_PERMENDAGRI)}</section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Bagaimana menulis penandatanganan atas nama?", "Tulis dua baris di isian Jabatan, misalnya <em>a.n. Kepala Dinas</em> lalu <em>Sekretaris</em>. Baris terakhir otomatis diberi koma."),
+        ("Bisakah isi nota dinas memuat daftar bernomor?", "Bisa. Awali baris dengan 1., 2., dan seterusnya, atau a., b., c. untuk rincian di bawahnya. Suratku menyusunnya menjadi daftar dengan inden yang rapi."),
+        ("Apakah bisa diunduh sebagai Word?", "Bisa. Tombol Unduh Word menghasilkan berkas .docx dengan susunan yang sama, sehingga mudah disunting atau diunggah ke aplikasi tata naskah dinas elektronik."),
+    ])}</section>"""
+
+
+def isi_telaahan_staf(akar):
+    return f"""
+<section><h2>Enam bagian telaahan staf</h2>
+<dl class="faq">
+<dt>I. Persoalan</dt><dd>Rumusan singkat masalah yang perlu diputuskan pimpinan.</dd>
+<dt>II. Praanggapan</dt><dd>Dugaan yang beralasan tentang keadaan yang akan terjadi, sebagai pijakan analisis.</dd>
+<dt>III. Fakta-fakta yang mempengaruhi</dt><dd>Data dan keadaan nyata yang berkaitan dengan persoalan. Tulis sebagai daftar bernomor supaya mudah dibaca.</dd>
+<dt>IV. Analisis</dt><dd>Pembahasan fakta, pilihan tindakan, serta untung ruginya.</dd>
+<dt>V. Kesimpulan</dt><dd>Intisari analisis dalam satu atau dua kalimat.</dd>
+<dt>VI. Saran</dt><dd>Tindakan yang diusulkan untuk disetujui pimpinan.</dd>
+</dl>
+{CATATAN_DINAS}
+{sumber(SUMBER_PERMENDAGRI)}</section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Apa beda telaahan staf dan nota dinas?", f"Telaahan staf berisi kajian sebuah persoalan sampai saran tindakan, sedangkan <a href=\"{akar}nota-dinas/\">nota dinas</a> dipakai untuk komunikasi kedinasan sehari-hari seperti permohonan atau laporan singkat."),
+        ("Berapa panjang telaahan staf yang baik?", "Usahakan satu sampai dua halaman. Pimpinan perlu membaca persoalan dan saran dengan cepat; rincian data bisa dijadikan lampiran."),
+    ])}</section>"""
+
+
+def isi_surat_tugas(akar):
+    return f"""
+<section><h2>Isi surat tugas</h2>
+<p>Dalam contoh Permendagri 1/2023, surat tugas memuat <strong>Dasar</strong>, kata <strong>MEMERINTAHKAN</strong>, <strong>Kepada</strong> berisi nama, pangkat atau golongan, NIP, dan jabatan pegawai, lalu <strong>Untuk</strong> berisi tugas yang harus dilaksanakan. Surat perintah memakai susunan serupa dengan bagian Menimbang dan kata Memberi Perintah.</p>
+<p>Tambahkan pegawai sebanyak yang ditugaskan. Bila lebih dari satu orang, nama-nama itu diberi nomor otomatis.</p>
+{CATATAN_DINAS}
+{sumber(SUMBER_PERMENDAGRI)}</section>
+<section><h2>Untuk perjalanan dinas</h2>
+<p>Surat tugas perjalanan dinas biasanya dilengkapi Surat Perjalanan Dinas (SPD), bukti pengeluaran, dan <a href="{akar}laporan-perjalanan-dinas/">laporan hasil perjalanan dinas</a>. Daftar kelengkapan pastinya ikuti petunjuk bendahara dan peraturan kepala daerah tentang perjalanan dinas.</p></section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Surat tugas atau surat perintah tugas?", "Keduanya bisa dipilih di isian Jenis naskah. Pakai istilah yang berlaku di instansimu."),
+        ("Bagaimana kalau pejabatnya kepala daerah?", "Kosongkan isian NIP dan pangkat. Baris NIP tidak dicetak bila kosong."),
+    ])}</section>"""
+
+
+def isi_laporan(akar):
+    return f"""
+<section><h2>Susunan laporan</h2>
+<p>Laporan dalam Permendagri 1/2023 terdiri atas:</p>
+<ol type="A">
+<li>Pendahuluan: umum atau latar belakang, landasan hukum, serta maksud dan tujuan.</li>
+<li>Kegiatan yang dilaksanakan.</li>
+<li>Hasil yang dicapai.</li>
+<li>Kesimpulan dan saran.</li>
+<li>Penutup.</li>
+</ol>
+<p>Laporan diakhiri dengan tempat dan tanggal pembuatan, lalu tanda tangan. Suratku menambahkan waktu, tempat, dan nama pelaksana di bagian kegiatan supaya laporan langsung bisa dipakai untuk SPJ perjalanan dinas.</p>
+{CATATAN_DINAS}
+{sumber(SUMBER_PERMENDAGRI)}</section>
+<section><h2>Tips menulis hasil perjalanan dinas</h2>
+<ul>
+<li>Tulis hasil yang bisa ditindaklanjuti, bukan hanya jadwal acara.</li>
+<li>Pakai daftar bernomor untuk poin hasil dan saran.</li>
+<li>Bila semua pelaksana ikut menandatangani, pilih <em>Semua pelaksana</em>; tanda tangan disusun dua kolom.</li>
+<li>Kuitansi biaya perjalanan bisa dibuat di <a href="{akar}kuitansi/">halaman kuitansi</a>.</li>
+</ul></section>"""
+
+
+def isi_notula(akar):
+    return f"""
+<section><h2>Isi notula</h2>
+<p>Notula mencatat jalannya sidang atau rapat. Contoh dalam Permendagri 1/2023 memuat:</p>
+<ul>
+<li>Sidang/rapat, hari dan tanggal, surat undangan, waktu, dan acara.</li>
+<li>Pimpinan sidang/rapat: ketua, sekretaris, dan pencatat.</li>
+<li>Peserta sidang/rapat.</li>
+<li>Kegiatan sidang/rapat, disesuaikan dengan jalannya rapat. Suratku membaginya menjadi kata pembukaan, pembahasan, dan keputusan.</li>
+<li>Tanda tangan pimpinan sidang/rapat.</li>
+</ul>
+<p>Bila pesertanya banyak, tulis <em>Daftar hadir terlampir</em> dan lampirkan <a href="{akar}daftar-hadir/">daftar hadir</a>.</p>
+{CATATAN_DINAS}
+{sumber(SUMBER_PERMENDAGRI)}</section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Notula atau notulen?", "Permendagri 1/2023 memakai istilah notula, jadi Suratku memakai istilah yang sama."),
+        ("Apakah pencatat ikut tanda tangan?", "Contoh Permendagri hanya mencantumkan tanda tangan pimpinan rapat. Banyak instansi juga meminta tanda tangan pencatat, jadi Suratku menyediakannya sebagai pilihan."),
+    ])}</section>"""
+
+
+def isi_daftar_hadir(akar):
+    return f"""
+<section><h2>Daftar hadir yang siap ditandatangani</h2>
+<ul>
+<li>Kolom tanda tangan dibuat berselang-seling, kiri dan kanan, supaya tanda tangan peserta tidak bertumpuk.</li>
+<li>Judul tabel diulang di setiap halaman bila pesertanya banyak.</li>
+<li>Nama peserta bisa ditempel langsung dari Excel. Kolom yang terpisah tab akan masuk ke kolom yang sesuai.</li>
+<li>Tambahkan baris kosong untuk peserta yang datang tanpa tercatat.</li>
+</ul></section>
+<section><h2>Untuk SPJ kegiatan</h2>
+<p>Daftar hadir sering diminta sebagai bukti kehadiran pada SPJ honorarium narasumber dan makan minum rapat. Pajak honorarium dan pajak belanja makan minumnya bisa dihitung di <a href="https://rahmat24434.github.io/bendaharaku/" target="_blank" rel="noopener">Bendaharaku</a>, dan kuitansinya dibuat di <a href="{akar}kuitansi/">halaman kuitansi</a>.</p></section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Bisakah tanpa kop surat?", "Bisa. Matikan <em>Pakai kop naskah dinas</em> untuk daftar hadir acara RT, organisasi, atau kegiatan pribadi."),
+        ("Berapa baris yang muat satu halaman?", "Dengan tinggi baris 1 cm di kertas A4, sekitar 18 sampai 20 baris di halaman pertama. Pilih tinggi baris 0,8 cm agar lebih banyak, atau kertas F4."),
+    ])}</section>"""
+
+
+def isi_formulir_cuti(akar):
+    return f"""
+<section><h2>Mengikuti contoh formulir BKN</h2>
+<p>Formulir ini mengikuti contoh Anak Lampiran I.b Peraturan BKN Nomor 24 Tahun 2017 tentang Tata Cara Pemberian Cuti PNS: data pegawai, jenis cuti, alasan, lamanya cuti, catatan cuti, alamat selama cuti, pertimbangan atasan langsung, dan keputusan pejabat yang berwenang memberikan cuti.</p>
+<p>Lama cuti dihitung otomatis. Cuti tahunan dan cuti karena alasan penting dihitung dalam hari kerja, tanpa Sabtu, Minggu, libur nasional, dan cuti bersama. Hitung dulu di <a href="{akar}kalkulator-cuti-asn/">kalkulator cuti ASN</a> bila ingin melihat tanggal masuk kembali dan sisa cuti.</p>
+<p>Bagian V (catatan cuti) diisi pejabat yang menangani kepegawaian sebelum PNS mengajukan cuti, jadi boleh dibiarkan kosong. Masa kerja dihitung dari NIP bila isiannya dikosongkan.</p></section>
+<section><h2>Jenis cuti PNS</h2>
+<div class="tabel-wadah"><table class="data"><thead><tr><th>Jenis cuti</th><th>Lama</th><th>Syarat utama</th></tr></thead><tbody>
+<tr><td>Cuti tahunan</td><td>12 hari kerja per tahun. Sisa yang tidak dipakai dapat dibawa ke tahun berikutnya, sehingga paling banyak 18 atau 24 hari kerja.</td><td>Telah bekerja paling sedikit 1 tahun terus-menerus.</td></tr>
+<tr><td>Cuti besar</td><td>Paling lama 3 bulan.</td><td>Telah bekerja paling singkat 5 tahun terus-menerus. Tidak berhak atas cuti tahunan pada tahun yang sama.</td></tr>
+<tr><td>Cuti sakit</td><td>Sesuai keterangan dokter.</td><td>Diajukan dengan surat keterangan dokter.</td></tr>
+<tr><td>Cuti melahirkan</td><td>3 bulan.</td><td>Untuk kelahiran anak pertama sampai ketiga. Anak keempat dan seterusnya memakai cuti besar.</td></tr>
+<tr><td>Cuti karena alasan penting</td><td>Paling lama 1 bulan.</td><td>Misalnya keluarga sakit keras atau meninggal dunia, melangsungkan perkawinan, atau mendampingi istri melahirkan.</td></tr>
+<tr><td>Cuti di luar tanggungan negara</td><td>Paling lama 3 tahun.</td><td>Telah bekerja paling singkat 5 tahun terus-menerus, karena alasan pribadi yang mendesak.</td></tr>
+</tbody></table></div>
+{sumber([("Peraturan BKN Nomor 24 Tahun 2017 tentang Tata Cara Pemberian Cuti PNS", BKN24), ("Peraturan BKN Nomor 7 Tahun 2021 tentang Perubahan atas Peraturan BKN 24/2017", BKN7), ("PP Nomor 11 Tahun 2017 tentang Manajemen PNS", PP11)])}</section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Apakah PPPK memakai formulir yang sama?", "Banyak instansi memakai format serupa untuk PPPK. Ikuti ketentuan dan aplikasi cuti yang berlaku di instansimu."),
+        ("Instansi saya sudah memakai aplikasi cuti. Apakah formulir ini masih perlu?", "Formulir cetak tetap berguna bila instansimu meminta lampiran bertanda tangan atau aplikasinya sedang tidak bisa dipakai."),
+        ("Bagaimana memberi tanda centang?", "Jenis cuti dicentang otomatis sesuai pilihan. Pertimbangan atasan dan keputusan pejabat biasanya diisi tangan, tetapi bisa juga dipilih di formulir."),
+    ])}</section>"""
+
+
+def libur_dari_js():
+    teks = baca("assets/js/libur.js")
+    return re.findall(r"\{ t: '(\d{4}-\d{2}-\d{2})', jenis: '(\w+)', nama: '([^']+)' \}", teks)
+
+
+HARI_ID = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+BULAN_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+
+
+def tgl_id(iso):
+    d = datetime.date.fromisoformat(iso)
+    return f"{HARI_ID[d.weekday()]}, {d.day} {BULAN_ID[d.month - 1]} {d.year}"
+
+
+def h_kalkulator_cuti(akar):
+    opsi = "".join(f'<option value="{k}">{n}</option>' for k, n in [("tahunan", "Cuti tahunan"), ("penting", "Cuti karena alasan penting"), ("sakit", "Cuti sakit"), ("besar", "Cuti besar"), ("melahirkan", "Cuti melahirkan"), ("cltn", "Cuti di luar tanggungan negara")])
+    angka = lambda i, label: f'<div class="medan"><label for="c-{i}">{label}</label><input type="text" id="c-{i}" inputmode="numeric" autocomplete="off" placeholder="0"></div>'
+    alat = f"""
+<section class="editor alat-cuti" aria-labelledby="judul">
+  <div class="editor-kepala">
+    <h1 id="judul">Kalkulator cuti ASN</h1>
+    <p class="lede">Hitung lama cuti dalam hari kerja, tanggal masuk kembali, dan sisa cuti tahunan. Sabtu, Minggu, libur nasional, dan cuti bersama tidak ikut dihitung.</p>
+  </div>
+  <form class="formulir" id="form-cuti" novalidate aria-label="Isian kalkulator cuti">
+    <fieldset class="grup"><legend>Cuti yang diambil</legend>
+      <div class="medan"><label for="c-jenis">Jenis cuti</label><select id="c-jenis">{opsi}</select></div>
+      <div class="medan"><label for="c-mulai">Mulai cuti</label><input type="date" id="c-mulai"></div>
+      <div class="medan"><span class="label" id="l-sampai">Hitung sampai</span>
+        <div class="segmen" role="group" aria-labelledby="l-sampai"><button type="button" id="c-mode-selesai" aria-pressed="true">Tanggal selesai</button><button type="button" id="c-mode-lama" aria-pressed="false">Lama cuti</button></div></div>
+      <div class="medan" id="c-wadah-selesai"><label for="c-selesai">Sampai tanggal</label><input type="date" id="c-selesai"></div>
+      <div class="medan" id="c-wadah-lama" hidden><label for="c-lama">Lama cuti, dalam <span id="c-satuan">hari kerja</span></label><input type="text" id="c-lama" inputmode="numeric" autocomplete="off" placeholder="Contoh: 5"></div>
+      <div class="medan"><label for="c-kerja">Hari kerja kantor</label><select id="c-kerja"><option value="5">Senin sampai Jumat</option><option value="6">Senin sampai Sabtu</option></select></div>
+      <div class="medan"><label class="centang" for="c-cb"><input type="checkbox" id="c-cb" checked><span>Cuti bersama tidak dihitung sebagai hari cuti</span></label></div>
+    </fieldset>
+    <fieldset class="grup" id="c-wadah-sisa"><legend>Sisa cuti tahunan (opsional)</legend>
+      <div class="tiga-kolom">{angka("n2", "Sisa N-2")}{angka("n1", "Sisa N-1")}{angka("ambil", "Sudah diambil")}</div>
+      <p class="bantu">N-1 dan N-2 adalah sisa cuti tahunan satu dan dua tahun sebelumnya menurut catatan kepegawaian. Sudah diambil berarti hari cuti tahunan yang terpakai tahun ini.</p>
+    </fieldset>
+  </form>
+  <div class="panggung">
+    <div class="map"><div class="lembar lembar-cuti" aria-live="polite">
+      <p class="hasil-label">Lama cuti</p>
+      <p class="hasil-angka"><span id="c-angka">0</span> <span id="c-satuan-hasil">hari kerja</span></p>
+      <p class="hasil-rentang" id="c-rentang"></p>
+      <p class="hasil-masuk" id="c-masuk"></p>
+      <div class="kalender" id="c-kalender" aria-hidden="true"></div>
+      <ul class="legenda" id="c-legenda" aria-hidden="true"><li><span class="tgl tgl-cuti">8</span>Dihitung cuti</li><li><span class="tgl tgl-lewat">9</span>Tidak dihitung</li><li><span class="tgl tgl-libur">1</span>Libur nasional</li><li><span class="tgl tgl-cb">5</span>Cuti bersama</li><li><span class="tgl tgl-masuk">4</span>Masuk kembali</li></ul>
+      <div id="c-blok-lewati"><h2 class="hasil-sub">Tidak dihitung sebagai hari cuti</h2><ul class="lewati-daftar" id="c-lewati"></ul></div>
+      <div class="sisa" id="c-sisa"></div>
+      <ul class="cuti-catatan" id="c-catatan"></ul>
+    </div></div>
+    <div class="aksi"><a class="tombol tombol-utama" id="c-formulir" href="{akar}formulir-cuti-asn/">Isi formulir cuti dengan data ini</a><button type="button" class="tombol" id="c-salin">Salin ringkasan</button></div>
+    <p class="status" id="c-status" role="status" aria-live="polite"></p>
+  </div>
+</section>"""
+    libur = libur_dari_js()
+    baris = "".join(f"<tr><td>{tgl_id(t)}</td><td>{html.escape(n)}</td><td>{'Cuti bersama' if j == 'cuti' else 'Libur nasional'}</td></tr>" for t, j, n in libur)
+    isi = f"""
+<section><h2>Cara menghitung</h2>
+<ul>
+<li>Cuti tahunan dan cuti karena alasan penting dihitung dalam hari kerja. Sabtu, Minggu, libur nasional, dan cuti bersama tidak ikut dihitung.</li>
+<li>Cuti sakit dihitung dalam hari kalender, sedangkan cuti besar, cuti melahirkan, dan cuti di luar tanggungan negara dalam bulan.</li>
+<li>Hak cuti tahunan adalah 12 hari kerja. Sisa tahun sebelumnya yang tidak dipakai dapat ditambahkan paling banyak 6 hari per tahun, sehingga hak tahun berjalan paling banyak 18 hari, atau 24 hari bila tidak dipakai dua tahun atau lebih berturut-turut.</li>
+<li>Cuti bersama tidak mengurangi hak cuti tahunan pegawai ASN. Pegawai yang karena jabatannya tetap bertugas saat cuti bersama mendapat tambahan hak cuti tahunan sebanyak cuti bersama yang tidak diambil.</li>
+</ul>
+<p class="catatan">Hasil kalkulator ini perkiraan. Angka resmi mengikuti catatan cuti di bagian kepegawaian dan keputusan pejabat yang berwenang memberikan cuti.</p>
+{sumber([("PP Nomor 11 Tahun 2017 tentang Manajemen PNS", PP11), ("Peraturan BKN Nomor 24 Tahun 2017 tentang Tata Cara Pemberian Cuti PNS", BKN24), ("Keppres Nomor 42 Tahun 2025 tentang Cuti Bersama ASN Tahun 2026", KEPPRES42)])}</section>
+<section><h2>Libur nasional dan cuti bersama yang dipakai</h2>
+<p>Daftar Desember 2026 sampai Desember 2027 di bawah ini dipakai dalam hitungan. Tanggal 2027 mengikuti SKB Menteri Agama, Menteri Ketenagakerjaan, dan Menteri PANRB tentang Hari Libur Nasional dan Cuti Bersama Tahun 2027. Cuti bersama untuk ASN ditetapkan lagi dengan Keputusan Presiden, jadi periksa kembali bila tanggalnya berubah.</p>
+<div class="tabel-wadah"><table class="data"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th></tr></thead><tbody>{baris}</tbody></table></div>
+{sumber([("SKB 3 Menteri tentang Hari Libur Nasional dan Cuti Bersama Tahun 2027 (Kemensetneg)", SKB2027)])}</section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Kantor saya masuk hari Sabtu. Bagaimana menghitungnya?", "Pilih <em>Senin sampai Sabtu</em> di isian Hari kerja kantor. Hari Sabtu akan ikut dihitung sebagai hari cuti."),
+        ("Bagaimana kalau saya bertugas saat cuti bersama?", "Hilangkan centang <em>Cuti bersama tidak dihitung</em> bila tanggal cuti bersama memang harus kamu hitung sebagai hari cuti, misalnya karena unit kerjamu tetap buka."),
+        ("Apakah hasilnya bisa langsung jadi formulir?", f"Bisa. Tekan <em>Isi formulir cuti dengan data ini</em>, lalu lengkapi data pegawai di <a href=\"{akar}formulir-cuti-asn/\">formulir cuti ASN</a>."),
+    ])}</section>
+<section><h2>Naskah dinas lainnya</h2>{daftar_isi(akar, kelompok=["Naskah dinas dan cuti ASN"], kecuali="kalkulator-cuti-asn/")}</section>"""
+    return {"slug": "kalkulator-cuti-asn/", "judul": "Kalkulator Cuti ASN 2027: Hari Kerja, Libur, dan Sisa Cuti | Suratku",
+            "desk": "Hitung lama cuti PNS dalam hari kerja tanpa libur nasional dan cuti bersama 2027, tanggal masuk kembali, dan sisa cuti tahunan N-1 dan N-2.",
+            "jenis": "alat", "skrip": "kalkulator-cuti", "alat": alat, "isi": isi}
+
+
 TEMPLAT_HAL = [
     templat_halaman("surat-izin-tidak-masuk-kerja/", "izin-kerja", "Surat Izin Tidak Masuk Kerja: Contoh dan Buat Online | Suratku",
                     "Buat surat izin tidak masuk kerja karena sakit atau keperluan keluarga. Contoh langsung jadi, unduh PDF atau Word, gratis tanpa daftar.",
@@ -415,12 +658,33 @@ TEMPLAT_HAL = [
     templat_halaman("nota/", "nota", "Nota Online: Buat Nota Penjualan Sederhana | Suratku",
                     "Buat nota penjualan: masukkan barang, banyak, dan harga. Total, potongan, uang muka, dan terbilang dihitung otomatis. Unduh PDF atau Word.",
                     "Nota penjualan", "Masukkan barang, banyak, dan harga. Jumlah, total, dan terbilang dihitung otomatis, lalu unduh sebagai PDF atau Word.", isi_nota, wa=False),
+    templat_halaman("nota-dinas/", "nota-dinas", "Nota Dinas: Format Permendagri 1/2023 dan Contoh | Suratku",
+                    "Buat nota dinas dengan kop perangkat daerah, kepala nota dinas lengkap (Yth., Dari, Tembusan, Sifat, Hal), dan tanda tangan pejabat. Unduh PDF atau Word.",
+                    "Nota dinas", "Kepala nota dinas tersusun rapi sesuai contoh Permendagri 1/2023. Isi tinggal diketik; daftar bernomor dan rincian a, b, c tersusun otomatis.", isi_nota_dinas, wa=False),
+    templat_halaman("telaahan-staf/", "telaahan-staf", "Telaahan Staf: Format dan Contoh Persoalan sampai Saran | Suratku",
+                    "Buat telaahan staf enam bagian: persoalan, praanggapan, fakta-fakta yang mempengaruhi, analisis, kesimpulan, dan saran. Format Permendagri 1/2023, unduh PDF atau Word.",
+                    "Telaahan staf", "Enam bagian telaahan staf dari persoalan sampai saran, dengan kepala naskah dan tanda tangan pejabat. Isi tiap bagian, susunannya dibuat otomatis.", isi_telaahan_staf, wa=False),
+    templat_halaman("surat-tugas/", "surat-tugas", "Surat Tugas ASN: Format dan Contoh Surat Perintah Tugas | Suratku",
+                    "Buat surat tugas atau surat perintah tugas: dasar, daftar pegawai (nama, pangkat, NIP, jabatan), dan tugas. Format Permendagri 1/2023, unduh PDF atau Word.",
+                    "Surat tugas", "Dasar, pegawai yang ditugaskan, dan tugasnya tersusun sesuai contoh Permendagri 1/2023. Tambahkan pegawai sebanyak yang diperlukan.", isi_surat_tugas, wa=False),
+    templat_halaman("laporan-perjalanan-dinas/", "laporan-perjalanan-dinas", "Laporan Hasil Perjalanan Dinas: Format dan Contoh | Suratku",
+                    "Buat laporan hasil perjalanan dinas untuk SPJ: pendahuluan, kegiatan, hasil, kesimpulan dan saran, serta tanda tangan pelaksana. Unduh PDF atau Word.",
+                    "Laporan hasil perjalanan dinas", "Susunan laporan dari pendahuluan sampai penutup, lengkap dengan waktu, tempat, dan pelaksana. Cocok untuk kelengkapan SPJ perjalanan dinas.", isi_laporan, wa=False),
+    templat_halaman("notula-rapat/", "notula-rapat", "Notula Rapat: Format Notulen Dinas dan Contoh | Suratku",
+                    "Buat notula rapat dinas: sidang/rapat, waktu, acara, pimpinan rapat, peserta, pembahasan, dan keputusan. Format Permendagri 1/2023, unduh PDF atau Word.",
+                    "Notula rapat", "Catat jalannya rapat dari pembukaan sampai keputusan. Pimpinan rapat, peserta, dan tanda tangan tersusun sesuai contoh Permendagri 1/2023.", isi_notula, wa=False),
+    templat_halaman("daftar-hadir/", "daftar-hadir", "Daftar Hadir Rapat dan Kegiatan: Siap Cetak | Suratku",
+                    "Buat daftar hadir rapat atau kegiatan dengan kolom tanda tangan berselang-seling. Tempel nama dari Excel, judul tabel diulang tiap halaman. Unduh PDF atau Word.",
+                    "Daftar hadir", "Kolom tanda tangan berselang-seling, judul tabel diulang di tiap halaman, dan nama peserta bisa ditempel dari Excel. Siap untuk SPJ kegiatan.", isi_daftar_hadir, wa=False),
+    templat_halaman("formulir-cuti-asn/", "formulir-cuti", "Formulir Cuti PNS: Permintaan dan Pemberian Cuti BKN | Suratku",
+                    "Isi formulir permintaan dan pemberian cuti PNS sesuai Peraturan BKN 24/2017. Jenis cuti dicentang, lama cuti dihitung tanpa libur dan cuti bersama. Unduh PDF atau Word.",
+                    "Formulir cuti ASN", "Formulir permintaan dan pemberian cuti sesuai contoh Peraturan BKN 24/2017. Pilih jenis cuti dan tanggal; centang dan lama cuti terisi otomatis.", isi_formulir_cuti, wa=False),
 ]
 
 
 # ---------------------------------------------------------------- halaman lain
 def h_beranda(akar):
-    tab = [("izin-kerja", "Surat izin kerja", "surat-izin-tidak-masuk-kerja/"), ("kuasa", "Surat kuasa", "surat-kuasa/"), ("kuitansi", "Kuitansi", "kuitansi/")]
+    tab = [("izin-kerja", "Surat izin kerja", "surat-izin-tidak-masuk-kerja/"), ("nota-dinas", "Nota dinas", "nota-dinas/"), ("kuasa", "Surat kuasa", "surat-kuasa/"), ("kuitansi", "Kuitansi", "kuitansi/")]
     tombol = "".join(f'<button type="button" data-contoh="{i}" data-nama="{n}" data-href="{akar}{s}" aria-pressed="false">{n}</button>' for i, n, s in tab)
     alat = f"""
 <section class="pembuka" aria-labelledby="judul">
@@ -448,9 +712,10 @@ def h_beranda(akar):
 <section class="isi-lebar" style="margin:0 auto"><h2>Pilih surat</h2>{daftar_isi(akar)}</section>
 <section><h2>Panduan singkat</h2>
 <p>Belum yakin susunan surat resmi yang benar? Baca <a href="{akar}format-surat-resmi/">format surat resmi dan bagian-bagiannya</a>. Untuk surat kuasa, surat pernyataan, dan kuitansi bernilai besar, cek juga <a href="{akar}meterai/">kapan surat perlu meterai Rp10.000</a>.</p>
+<p>Untuk ASN tersedia <a href="{akar}nota-dinas/">nota dinas</a>, <a href="{akar}surat-tugas/">surat tugas</a>, <a href="{akar}daftar-hadir/">daftar hadir</a>, dan <a href="{akar}formulir-cuti-asn/">formulir cuti</a> yang susunannya mengikuti Permendagri 1/2023 dan Peraturan BKN 24/2017. Lama cuti dan tanggal masuk kembali bisa dihitung di <a href="{akar}kalkulator-cuti-asn/">kalkulator cuti ASN</a>, sedangkan angka kredit dan kenaikan pangkat ada di <a href="https://rahmat24434.github.io/pangkatku/" target="_blank" rel="noopener">Pangkatku</a>.</p>
 <p>Perlu surat lamaran kerja? Surat lamaran dan CV ATS dibuat di <a href="https://rahmat24434.github.io/cvku/" target="_blank" rel="noopener">CVku</a>, sedangkan pas foto berlatar merah atau biru bisa dibuat di <a href="https://rahmat24434.github.io/pasfotoku/" target="_blank" rel="noopener">PasFotoku</a>.</p></section>"""
-    return {"slug": "", "judul": "Suratku: Buat Surat Izin, Kuasa, Kuitansi, dan Nota Online Gratis",
-            "desk": "Buat surat izin kerja, surat izin sekolah, surat kuasa, surat pernyataan, surat resign, kuitansi, dan nota. Pratinjau langsung, unduh PDF atau Word, gratis.",
+    return {"slug": "", "judul": "Suratku: Buat Surat Izin, Kuasa, Nota Dinas, dan Kuitansi Online Gratis",
+            "desk": "Buat surat izin kerja, surat kuasa, surat pernyataan, nota dinas, surat tugas, formulir cuti PNS, daftar hadir, kuitansi, dan nota. Pratinjau langsung, unduh PDF atau Word, gratis.",
             "jenis": "situs", "skrip": "beranda", "alat": alat, "isi": isi}
 
 
@@ -557,12 +822,13 @@ def h_meterai(akar):
 
 def h_tentang(akar):
     isi = f"""
-<section><p>Suratku dibuat untuk orang yang perlu surat rapi dengan cepat: karyawan yang izin sakit, orang tua yang mengizinkan anaknya, pengurus RT yang mengundang rapat, sampai pemilik kios yang menulis kuitansi sewa.</p>
+<section><p>Suratku dibuat untuk orang yang perlu surat rapi dengan cepat: karyawan yang izin sakit, orang tua yang mengizinkan anaknya, pengurus RT yang mengundang rapat, pemilik kios yang menulis kuitansi sewa, sampai ASN yang menyiapkan nota dinas, surat tugas, dan formulir cuti.</p>
+<p>Naskah dinas di Suratku disusun mengikuti contoh dalam Permendagri 1/2023 dan Peraturan BKN 24/2017. Suratku bukan situs resmi pemerintah; periksa kembali ketentuan tata naskah dinas yang berlaku di instansimu.</p>
 <p>Semua surat disusun langsung di peramban. Tata letak yang sama dipakai untuk pratinjau, PDF, dan cetak, jadi yang kamu lihat adalah yang kamu dapat. Berkas Word dibuat dengan huruf Times New Roman atau Arial supaya mudah disunting.</p>
 <p>Huruf dokumen memakai turunan Liberation Fonts dengan lisensi SIL Open Font License, sedangkan tampilan situs memakai Courier Prime dan Public Sans. Rincian lisensinya ada di folder LISENSI di repositori situs ini.</p>
 <p>Suratku gratis dan tanpa iklan. Bila bermanfaat, kamu bisa <a href="{SAWERIA}" target="_blank" rel="noopener">mendukung lewat Saweria</a>.</p></section>
 <section><h2>Alat gratis lain</h2>{saudara_html()}</section>"""
-    return {"slug": "tentang/", "judul": "Tentang Suratku", "desk": "Suratku adalah alat gratis untuk membuat surat izin, surat kuasa, kuitansi, dan nota langsung di peramban.",
+    return {"slug": "tentang/", "judul": "Tentang Suratku", "desk": "Suratku adalah alat gratis untuk membuat surat izin, surat kuasa, naskah dinas, kuitansi, dan nota langsung di peramban.",
             "jenis": "artikel", "skrip": None, "alat": kepala_artikel("Tentang Suratku", "Alat gratis untuk membuat surat sehari-hari yang rapi."), "isi": isi}
 
 
@@ -579,7 +845,7 @@ def h_privasi(akar):
             "jenis": "artikel", "skrip": None, "alat": kepala_artikel("Privasi", "Ringkas: isian suratmu tetap di perangkatmu."), "isi": isi}
 
 
-HALAMAN = [h_beranda] + TEMPLAT_HAL + [h_terbilang, h_format, h_meterai, h_tentang, h_privasi]
+HALAMAN = [h_beranda] + TEMPLAT_HAL + [h_kalkulator_cuti, h_terbilang, h_format, h_meterai, h_tentang, h_privasi]
 
 
 # ---------------------------------------------------------------- kerangka
@@ -587,12 +853,14 @@ def kaki(akar):
     def lst(items):
         return "".join(f'<li><a href="{akar}{s}">{n}</a></li>' for s, n in items)
     surat = lst([(s, n) for g in ("Izin dan pekerjaan", "Urusan pribadi dan organisasi") for s, _, n, _ in DAFTAR[g]])
+    dinas = lst([(s, n) for s, _, n, _ in DAFTAR["Naskah dinas dan cuti ASN"]])
     uang = lst([(s, n) for s, _, n, _ in DAFTAR["Uang dan jual beli"]] + [("format-surat-resmi/", "Format surat resmi"), ("meterai/", "Kapan perlu meterai")])
     saudara = "".join(f'<li><a href="{u}" target="_blank" rel="noopener">{n}: {d[0].lower() + d[1:]}</a></li>' for u, n, d in SAUDARA)
     return f"""
 <footer class="kaki">
   <div class="kaki-dalam">
     <div><h2>Surat</h2><ul>{surat}</ul></div>
+    <div><h2>Naskah dinas dan cuti ASN</h2><ul>{dinas}</ul></div>
     <div><h2>Uang dan panduan</h2><ul>{uang}</ul></div>
     <div><h2>Alat lain</h2><ul>{saudara}</ul></div>
     <div><h2>Suratku</h2><p>Gratis, tanpa iklan, dan isianmu tetap di perangkatmu.</p><ul><li><a href="{akar}tentang/">Tentang</a></li><li><a href="{akar}privasi/">Privasi</a></li><li><a href="{SAWERIA}" target="_blank" rel="noopener">Dukung di Saweria</a></li></ul></div>
@@ -699,7 +967,7 @@ def bangun():
     tulis("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITUS}sitemap.xml\n")
     tulis("manifest.webmanifest", json.dumps({
         "name": "Suratku: surat dan kuitansi siap cetak", "short_name": "Suratku", "lang": "id",
-        "description": "Buat surat izin, surat kuasa, kuitansi, dan nota. Unduh PDF atau Word.",
+        "description": "Buat surat izin, surat kuasa, nota dinas, formulir cuti, kuitansi, dan nota. Unduh PDF atau Word.",
         "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#FFFFFF", "theme_color": "#233A8E",
         "icons": [{"src": "assets/img/ikon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "assets/img/ikon-512.png", "sizes": "512x512", "type": "image/png"},

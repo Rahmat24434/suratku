@@ -2,6 +2,7 @@
 import {
   tanggal, hariTanggal, rentangTanggal, jumlahHari, angkaKurung, terbilangRupiah, rupiah, ribuan, bacaUang,
 } from './angka.js?v=e39c6fe309';
+import { hariKerja, selisihBulan } from './libur.js?v=c90dafc098';
 
 // ---------------------------------------------------------------- pembantu isian
 const teks = (id, label, contoh = '', o = {}) => ({ id, label, jenis: 'teks', contoh, ...o });
@@ -125,6 +126,116 @@ const grupPenandaTangan = (c) => ({
 const MARGIN = { atas: 2.5, kanan: 2.5, bawah: 2.5, kiri: 3 };
 const MARGIN_KOP = { atas: 1.5, kanan: 2.5, bawah: 2.5, kiri: 3 };
 const MARGIN_RAPAT = { atas: 1.5, kanan: 2, bawah: 1.5, kiri: 2 };
+
+// ---------------------------------------------------------------- naskah dinas (susunan mengikuti Permendagri 1/2023)
+const MARGIN_DINAS = { atas: 1.5, kanan: 2, bawah: 2, kiri: 3 };
+const MARGIN_DINAS_POLOS = { atas: 2.5, kanan: 2, bawah: 2, kiri: 3 };
+const TAMPILAN_DINAS = { huruf: 'sans', ukuran: 12, spasi: 1.15 };
+const BANTU_ISI = 'Satu baris satu paragraf. Baris yang diawali 1., a., atau tanda - otomatis menjadi daftar.';
+const MASUK = 0.75; // inden daftar dan isi di bawah sub-judul (cm)
+
+const grupKopDinas = (aktif = true) => ({
+  judul: 'Kop naskah dinas',
+  medan: [
+    centang('kop', 'Pakai kop naskah dinas', aktif),
+    teks('kop_pemda', 'Baris pertama', 'PEMERINTAH KABUPATEN SUKAMAJU', { tampil: pakaiKop, bantuan: 'Misalnya PEMERINTAH KABUPATEN atau PEMERINTAH PROVINSI, diikuti nama daerah.' }),
+    teks('kop_nama', 'Nama perangkat daerah atau unit kerja', 'DINAS KOMUNIKASI DAN INFORMATIKA', { tampil: pakaiKop }),
+    teks('kop_alamat', 'Alamat', 'Jalan Merdeka Nomor 1, Sukamaju 70000', { tampil: pakaiKop }),
+    teks('kop_kontak', 'Telepon, surel, atau laman (opsional)', '', { tampil: pakaiKop }),
+    { id: 'logo', jenis: 'logo', label: 'Lambang daerah (opsional)', tampil: pakaiKop },
+  ],
+});
+const kopDinas = (v, g) => (v.kop ? {
+  j: 'kop', logo: g.logo || null,
+  baris: [{ t: v.kop_pemda, ukuran: 'sedang', b: true }, { t: v.kop_nama, ukuran: 'besar', b: true }, { t: v.kop_alamat }, { t: v.kop_kontak }],
+} : null);
+const judulDinas = (t, sub) => [{ j: 'p', isi: [{ t, b: true }], rata: 'c', s: 1, kw: true }, sub ? { j: 'p', isi: sub, rata: 'c', kw: true } : null];
+const nip = (x) => (ada(x) ? 'NIP ' + String(x).trim().replace(/^nip\.?\s*/i, '') : '');
+const barisJabatan = (x, cadangan = '') => {
+  const b = String(x || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!b.length) return cadangan ? [cadangan] : [];
+  b[b.length - 1] = b[b.length - 1].replace(/,\s*$/, '') + ',';
+  return b;
+};
+const grupPejabat = (c = {}) => ({
+  judul: c.judul || 'Penanda tangan',
+  medan: [
+    area('pej_jabatan', 'Jabatan', c.jabatan || '', { baris: 2, bantuan: 'Untuk penandatanganan atas nama, tulis dua baris: a.n. Kepala Dinas, lalu jabatanmu.' }),
+    teks('pej_nama', 'Nama', c.nama || ''),
+    teks('pej_pangkat', 'Pangkat/golongan (opsional)', c.pangkat || ''),
+    teks('pej_nip', 'NIP (opsional)', '', { bantuan: 'Kosongkan bila penanda tangan tidak memiliki NIP, misalnya kepala daerah.' }),
+    { id: 'ttd', jenis: 'ttd', label: 'Tanda tangan (opsional)' },
+  ],
+});
+const kolomPejabat = (v, g, atas = []) => ({
+  atas: [...atas, ...barisJabatan(v.pej_jabatan, '..............................,')], nama: v.pej_nama, garis: true, bawah: [v.pej_pangkat, nip(v.pej_nip)], gambar: g.ttd || null,
+});
+const kartuPegawai = (id, contoh, label = 'Pegawai') => ({
+  id, jenis: 'kartu', label, tambah: 'Tambah pegawai', contoh,
+  kolom: [['nama', 'Nama'], ['nip', 'NIP'], ['pangkat', 'Pangkat/golongan'], ['jabatan', 'Jabatan']],
+});
+const CONTOH_PEGAWAI = [
+  { nama: 'Rina Kartika, S.Kom., M.T.', nip: '', pangkat: 'Penata Tingkat I (III/d)', jabatan: 'Kepala Bidang Persandian dan Keamanan Informasi' },
+  { nama: 'Dimas Pratama, S.T.', nip: '', pangkat: 'Penata Muda (III/a)', jabatan: 'Pranata Komputer Ahli Pertama' },
+];
+const pegawaiTerisi = (daftar) => (daftar || []).filter((p) => ada(p.nama) || ada(p.nip) || ada(p.jabatan));
+
+// Isi bebas: satu baris satu paragraf; baris berawalan 1., a., atau - menjadi daftar.
+function isiBebas(teksIsi, o = {}) {
+  const kiri = o.kiri || 0, jarak = o.jarak == null ? 0.4 : o.jarak;
+  const blok = [];
+  let daftar = null, induk = false;
+  const pola = [[/^(\d{1,2})[.)]\s+/, 'angka'], [/^([a-z])[.)]\s+/, 'huruf'], [/^[-*•]\s+/, 'titik']];
+  for (const l of String(teksIsi || '').split('\n').map((x) => x.trim()).filter(Boolean)) {
+    let cocok = null;
+    for (const [re, gaya] of pola) { const m = l.match(re); if (m) { cocok = { gaya, isi: l.slice(m[0].length), m }; break; } }
+    if (cocok) {
+      if (!daftar || daftar.gaya !== cocok.gaya) {
+        const mulai = cocok.gaya === 'angka' ? Number(cocok.m[1]) - 1 : cocok.gaya === 'huruf' ? cocok.m[1].charCodeAt(0) - 97 : 0;
+        if (blok.length && !daftar) blok.push(J(jarak));
+        daftar = { j: 'daftar', gaya: cocok.gaya, butir: [], mulai, gant: MASUK, kiri: kiri + (cocok.gaya !== 'angka' && induk ? MASUK : 0) };
+        blok.push(daftar);
+      }
+      daftar.butir.push(cocok.isi);
+      if (cocok.gaya === 'angka') induk = true;
+    } else {
+      if (blok.length) blok.push(J(jarak));
+      blok.push(P(l, { kiri }));
+      daftar = null; induk = false;
+    }
+  }
+  return blok;
+}
+const isiAtau = (x, kiri) => (ada(x) ? isiBebas(x, { kiri }) : [P(TITIK, { kiri })]);
+const subJudul = (gaya, i, t, kiri = 0, tebal = true) => ({ j: 'daftar', gaya, mulai: i, gant: MASUK, kiri, butir: [[{ t, b: tebal }]], kw: true, rata: 'l' });
+
+// ---------------------------------------------------------------- formulir cuti ASN (Anak Lampiran I.b Peraturan BKN 24/2017)
+const JENIS_CUTI = [['tahunan', 'Cuti Tahunan'], ['besar', 'Cuti Besar'], ['sakit', 'Cuti Sakit'], ['melahirkan', 'Cuti Melahirkan'], ['penting', 'Cuti Karena Alasan Penting'], ['cltn', 'Cuti di Luar Tanggungan Negara']];
+export function lamaCuti(v) {
+  if (ada(v.lama)) return String(v.lama).trim();
+  if (!v.mulai) return '';
+  const selesai = v.selesai || v.mulai;
+  if (v.jenis === 'tahunan' || v.jenis === 'penting') {
+    const h = hariKerja(v.mulai, selesai, { sabtu: String(v.hitung) === '6' });
+    return h.jumlah ? angkaKurung(h.jumlah) + ' hari kerja' : '';
+  }
+  if (v.jenis === 'sakit') { const n = jumlahHari(v.mulai, selesai); return n ? angkaKurung(n) + ' hari' : ''; }
+  const { bulan, hari } = selisihBulan(v.mulai, selesai);
+  if (v.jenis === 'cltn' && bulan >= 12 && bulan % 12 === 0 && !hari) return angkaKurung(bulan / 12) + ' tahun';
+  return [bulan ? angkaKurung(bulan) + ' bulan' : '', hari ? angkaKurung(hari) + ' hari' : ''].filter(Boolean).join(' ');
+}
+// Masa kerja dari NIP PNS (digit 9 sampai 14 = TMT CPNS tahun dan bulan) sampai tanggal formulir.
+export function masaKerjaNip(nomor, iso) {
+  const d = String(nomor || '').replace(/\D/g, '');
+  if (d.length !== 18) return '';
+  const th = Number(d.slice(8, 12)), bl = Number(d.slice(12, 14));
+  if (!(th > 1950 && bl >= 1 && bl <= 12)) return ''; // NIP PPPK berbulan 21, jadi tidak terbaca
+  const m = /^(\d{4})-(\d{2})/.exec(iso || '') || [];
+  const t = Number(m[1]) || new Date().getFullYear(), b = Number(m[2]) || new Date().getMonth() + 1;
+  const total = (t - th) * 12 + (b - bl);
+  if (total < 0) return '';
+  return Math.floor(total / 12) + ' tahun ' + (total % 12) + ' bulan';
+}
 
 // ---------------------------------------------------------------- templat
 export const TEMPLAT = {
@@ -651,6 +762,457 @@ export const TEMPLAT = {
       return { judul: 'Nota' + (ada(v.nomor) ? ' ' + v.nomor.trim() : ''), blok, total };
     },
   },
+
+  // ================================================================ naskah dinas ASN
+  'nota-dinas': {
+    nama: 'Nota dinas',
+    margin: MARGIN_DINAS, marginTanpaKop: MARGIN_DINAS_POLOS, tampilan: TAMPILAN_DINAS,
+    kelompok: [
+      grupKopDinas(),
+      {
+        judul: 'Kepala nota dinas',
+        medan: [
+          teks('kepada', 'Yth.', 'Kepala Dinas Komunikasi dan Informatika'),
+          teks('dari', 'Dari', 'Kepala Bidang Persandian dan Keamanan Informasi'),
+          area('tembusan', 'Tembusan (opsional, satu baris satu pihak)', 'Sekretaris Dinas Komunikasi dan Informatika', { baris: 2 }),
+          tgl('tanggal', 'Tanggal', 0),
+          teks('nomor', 'Nomor', '045/ND/Diskominfo/XII/2026', { bantuan: 'Ikuti format penomoran dan kode klasifikasi arsip di instansimu.' }),
+          pilih('sifat', 'Sifat', [['Biasa', 'Biasa'], ['Segera', 'Segera'], ['Sangat Segera', 'Sangat segera'], ['Rahasia', 'Rahasia']], 'Biasa'),
+          teks('lampiran', 'Lampiran', '1 (satu) berkas'),
+          teks('hal', 'Hal', 'Permohonan persetujuan bimbingan teknis keamanan informasi'),
+          centang('garis', 'Garis pemisah di bawah kepala nota dinas', true),
+        ],
+      },
+      {
+        judul: 'Isi nota dinas',
+        medan: [area('isi', 'Isi', 'Dalam rangka meningkatkan kesadaran keamanan informasi aparatur, Bidang Persandian dan Keamanan Informasi merencanakan bimbingan teknis bagi operator perangkat daerah dengan rincian sebagai berikut:\n1. Waktu: Kamis, 21 Januari 2027, pukul 08.30 WITA sampai selesai.\n2. Tempat: Aula Dinas Komunikasi dan Informatika.\n3. Peserta: 40 orang operator dari perangkat daerah.\nSehubungan dengan hal tersebut, kami mohon persetujuan Bapak atas pelaksanaan kegiatan dimaksud. Rincian kebutuhan anggaran kami sampaikan dalam lampiran.\nDemikian disampaikan, atas perhatian dan arahan Bapak diucapkan terima kasih.', { baris: 9, bantuan: BANTU_ISI })],
+      },
+      grupPejabat({ jabatan: 'Kepala Bidang Persandian dan Keamanan Informasi', nama: 'Rina Kartika, S.Kom., M.T.', pangkat: 'Penata Tingkat I (III/d)' }),
+    ],
+    susun(v, g) {
+      const tembusan = butir(v.tembusan);
+      const kepala = [['Yth.', isi(v.kepada)], ['Dari', isi(v.dari)]];
+      if (tembusan.length) kepala.push(['Tembusan', { butir: tembusan }]);
+      kepala.push(['Tanggal', tanggal(v.tanggal) || TITIK], ['Nomor', isi(v.nomor)], ['Sifat', isi(v.sifat)], ['Lampiran', isi(v.lampiran, '-')], ['Hal', isi(v.hal)]);
+      const blok = [kopDinas(v, g), v.kop ? J(0.6) : null, ...judulDinas('NOTA DINAS'), J(0.6),
+        { j: 'kv', baris: kepala },
+        v.garis ? { j: 'garis', h: 1.2 } : J(0.8),
+        ...isiAtau(v.isi, 0), J(),
+        { j: 'ttd', kolom: [kolomPejabat(v, g)] }];
+      return { judul: 'Nota dinas' + (ada(v.hal) ? ' - ' + tanpaTitik(v.hal) : ''), blok };
+    },
+  },
+
+  'telaahan-staf': {
+    nama: 'Telaahan staf',
+    margin: MARGIN_DINAS, marginTanpaKop: MARGIN_DINAS_POLOS, tampilan: TAMPILAN_DINAS,
+    kelompok: [
+      grupKopDinas(),
+      {
+        judul: 'Kepala telaahan staf',
+        medan: [
+          teks('kepada', 'Yth.', 'Kepala Dinas Komunikasi dan Informatika'),
+          teks('dari', 'Dari', 'Kepala Bidang Persandian dan Keamanan Informasi'),
+          tgl('tanggal', 'Tanggal', 0),
+          teks('nomor', 'Nomor', '046/TS/Diskominfo/XII/2026'),
+          teks('lampiran', 'Lampiran', '-'),
+          teks('hal', 'Hal', 'Pemanfaatan sertifikat elektronik untuk penandatanganan naskah dinas'),
+          centang('garis', 'Garis pemisah di bawah kepala telaahan staf', true),
+        ],
+      },
+      {
+        judul: 'Isi telaahan staf',
+        medan: [
+          area('persoalan', 'I. Persoalan', 'Penandatanganan naskah dinas di lingkungan Dinas masih dilakukan secara manual sehingga penyelesaian surat sering tertunda ketika pejabat tidak berada di kantor.', { baris: 3, bantuan: BANTU_ISI }),
+          area('praanggapan', 'II. Praanggapan', 'Pemanfaatan sertifikat elektronik dapat mempercepat penyelesaian naskah dinas sekaligus menjamin keaslian dan keutuhan dokumen.', { baris: 3 }),
+          area('fakta', 'III. Fakta-fakta yang mempengaruhi', '1. Sebagian besar naskah dinas masih ditandatangani secara manual.\n2. Pemerintah daerah telah memiliki aplikasi tata naskah dinas elektronik.\n3. Sebagian pejabat belum memiliki sertifikat elektronik.', { baris: 4 }),
+          area('analisis', 'IV. Analisis', 'Dengan sertifikat elektronik, naskah dinas dapat ditandatangani tanpa menunggu pejabat berada di kantor. Penerima juga dapat memeriksa keaslian dan keutuhan dokumen secara mandiri.', { baris: 3 }),
+          area('kesimpulan', 'V. Kesimpulan', 'Pemanfaatan sertifikat elektronik layak diterapkan secara bertahap, dimulai dari pejabat struktural di lingkungan Dinas.', { baris: 3 }),
+          area('saran', 'VI. Saran', 'Mohon persetujuan Bapak untuk mengusulkan penerbitan sertifikat elektronik bagi pejabat struktural dan menyelenggarakan sosialisasi penggunaannya.', { baris: 3 }),
+        ],
+      },
+      grupPejabat({ jabatan: 'Kepala Bidang Persandian dan Keamanan Informasi', nama: 'Rina Kartika, S.Kom., M.T.', pangkat: 'Penata Tingkat I (III/d)' }),
+    ],
+    susun(v, g) {
+      const blok = [kopDinas(v, g), v.kop ? J(0.6) : null, ...judulDinas('TELAAHAN STAF'), J(0.6),
+        { j: 'kv', baris: [['Yth.', isi(v.kepada)], ['Dari', isi(v.dari)], ['Tanggal', tanggal(v.tanggal) || TITIK], ['Nomor', isi(v.nomor)], ['Lampiran', isi(v.lampiran, '-')], ['Hal', isi(v.hal)]] },
+        v.garis ? { j: 'garis', h: 1.2 } : J(0.8)];
+      [['persoalan', 'Persoalan'], ['praanggapan', 'Praanggapan'], ['fakta', 'Fakta-Fakta yang Mempengaruhi'], ['analisis', 'Analisis'], ['kesimpulan', 'Kesimpulan'], ['saran', 'Saran']]
+        .forEach(([id, judul], i) => { blok.push(subJudul('romawi', i, judul, 0), ...isiAtau(v[id], MASUK), J(0.6)); });
+      blok.push(J(0.4), { j: 'ttd', kolom: [kolomPejabat(v, g)] });
+      return { judul: 'Telaahan staf' + (ada(v.hal) ? ' - ' + tanpaTitik(v.hal) : ''), blok };
+    },
+  },
+
+  'surat-tugas': {
+    nama: 'Surat tugas',
+    margin: MARGIN_DINAS, marginTanpaKop: MARGIN_DINAS_POLOS, tampilan: TAMPILAN_DINAS,
+    kelompok: [
+      grupKopDinas(),
+      {
+        judul: 'Judul dan nomor',
+        medan: [
+          pilih('judul', 'Jenis naskah', [['SURAT TUGAS', 'Surat tugas'], ['SURAT PERINTAH TUGAS', 'Surat perintah tugas'], ['SURAT PERINTAH', 'Surat perintah']], 'SURAT TUGAS'),
+          teks('nomor', 'Nomor', '047/ST/Diskominfo/XII/2026', { bantuan: 'Ikuti format penomoran dan kode klasifikasi arsip di instansimu.' }),
+        ],
+      },
+      {
+        judul: 'Dasar',
+        medan: [
+          area('menimbang', 'Menimbang (opsional, satu baris satu pertimbangan)', '', { baris: 2 }),
+          area('dasar', 'Dasar (satu baris satu dasar)', 'Dokumen Pelaksanaan Anggaran Dinas Komunikasi dan Informatika Tahun Anggaran 2026.\nSurat Kepala Dinas Komunikasi dan Informatika Provinsi perihal undangan rapat koordinasi keamanan informasi.', { baris: 4 }),
+        ],
+      },
+      { judul: 'Pegawai yang ditugaskan', medan: [kartuPegawai('pegawai', CONTOH_PEGAWAI)] },
+      {
+        judul: 'Tugas',
+        medan: [area('untuk', 'Untuk (satu baris satu tugas)', 'Mengikuti rapat koordinasi keamanan informasi di Banjarmasin.\nMelaporkan hasil pelaksanaan tugas kepada Kepala Dinas.\nMelaksanakan tugas ini dengan penuh tanggung jawab.', { baris: 4 })],
+      },
+      grupTempat('Sukamaju'),
+      grupPejabat({ jabatan: 'Kepala Dinas Komunikasi dan Informatika', nama: 'Hendra Wijaya, S.Sos., M.Si.', pangkat: 'Pembina Tingkat I (IV/b)' }),
+    ],
+    susun(v, g) {
+      const pegawai = pegawaiTerisi(v.pegawai);
+      const kepada = (pegawai.length ? pegawai : [{}]).map((p) => ({ kv: [['Nama', isi(p.nama)], ['Pangkat/gol', isi(p.pangkat)], ['NIP', isi(p.nip)], ['Jabatan', isi(p.jabatan)]] }));
+      const acuan = ['Menimbang', 'Dasar', 'Kepada', 'Untuk'];
+      const dasar = butir(v.dasar), untuk = butir(v.untuk), timbang = butir(v.menimbang);
+      const atas = [];
+      if (timbang.length) atas.push(['Menimbang', { butir: timbang, gaya: 'huruf' }]);
+      atas.push(['Dasar', { butir: dasar.length ? dasar : [TITIK] }]);
+      const judul = isi(v.judul, 'SURAT TUGAS');
+      const blok = [kopDinas(v, g), v.kop ? J(0.6) : null,
+        ...judulDinas(judul, 'NOMOR ' + isi(v.nomor, '..........')), J(),
+        { j: 'kv', baris: atas, acuan }, J(0.6),
+        { j: 'p', isi: [{ t: judul === 'SURAT PERINTAH' ? 'Memberi Perintah' : 'MEMERINTAHKAN:', b: true }], rata: 'c', kw: true }, J(0.6),
+        { j: 'kv', baris: [['Kepada', { butir: kepada }]], acuan }, J(0.4),
+        { j: 'kv', baris: [['Untuk', { butir: untuk.length ? untuk : [TITIK] }]], acuan }, J(),
+        { j: 'ttd', kolom: [kolomPejabat(v, g, [tempatTanggal(v)])] }];
+      return { judul: judul.charAt(0) + judul.slice(1).toLowerCase() + (ada(v.nomor) ? ' ' + v.nomor.trim() : ''), blok };
+    },
+  },
+
+  'laporan-perjalanan-dinas': {
+    nama: 'Laporan hasil perjalanan dinas',
+    banyakHalaman: true,
+    margin: MARGIN_DINAS, marginTanpaKop: MARGIN_DINAS_POLOS, tampilan: TAMPILAN_DINAS,
+    kelompok: [
+      grupKopDinas(false),
+      { judul: 'Judul laporan', medan: [teks('tentang', 'Tentang', 'Hasil perjalanan dinas mengikuti rapat koordinasi keamanan informasi di Banjarmasin')] },
+      {
+        judul: 'A. Pendahuluan',
+        medan: [
+          area('umum', '1. Umum atau latar belakang', 'Pemerintah provinsi menyelenggarakan rapat koordinasi keamanan informasi untuk menyamakan langkah penanganan insiden siber di lingkungan pemerintah daerah.', { baris: 3, bantuan: BANTU_ISI }),
+          area('dasar', '2. Landasan hukum (satu baris satu dasar)', 'Surat Tugas Kepala Dinas Komunikasi dan Informatika Nomor 047/ST/Diskominfo/XII/2026.', { baris: 2 }),
+          area('maksud', '3. Maksud dan tujuan', 'Mengikuti rapat koordinasi dan memperoleh informasi terbaru mengenai penanganan insiden keamanan informasi.', { baris: 2 }),
+        ],
+      },
+      {
+        judul: 'B. Kegiatan yang dilaksanakan',
+        medan: [
+          tgl('mulai', 'Berangkat', 3), tgl('selesai', 'Kembali', 4),
+          teks('tempat', 'Tempat', 'Banjarmasin'),
+          kartuPegawai('pelaksana', CONTOH_PEGAWAI, 'Pelaksana'),
+          area('kegiatan', 'Uraian kegiatan', '1. Hari pertama: pembukaan dan paparan narasumber tentang tren ancaman siber.\n2. Hari kedua: diskusi kelompok dan penyusunan rencana tindak lanjut.', { baris: 4, bantuan: BANTU_ISI }),
+        ],
+      },
+      {
+        judul: 'C sampai E. Hasil dan penutup',
+        medan: [
+          area('hasil', 'C. Hasil yang dicapai', '1. Setiap daerah diminta menetapkan tim tanggap insiden siber.\n2. Laporan insiden disampaikan paling lambat 1x24 jam sejak insiden diketahui.', { baris: 4, bantuan: BANTU_ISI }),
+          area('saran', 'D. Kesimpulan dan saran', 'Perlu segera disusun keputusan pembentukan tim tanggap insiden siber di tingkat kabupaten.', { baris: 3 }),
+          area('penutup', 'E. Penutup', 'Demikian laporan ini dibuat untuk dapat dipergunakan sebagaimana mestinya.', { baris: 2 }),
+        ],
+      },
+      {
+        judul: 'Tempat, tanggal, dan penanda tangan',
+        medan: [
+          teks('kota', 'Dibuat di', 'Sukamaju'), tgl('tanggal', 'Pada tanggal', 5),
+          pilih('penanda', 'Yang menandatangani', [['semua', 'Semua pelaksana'], ['pertama', 'Pelaksana pertama saja']], 'semua'),
+          { id: 'ttd', jenis: 'ttd', label: 'Tanda tangan pelaksana pertama (opsional)' },
+          centang('mengetahui', 'Tambah kolom "Mengetahui" untuk atasan', true),
+          area('pej_jabatan', 'Jabatan yang mengetahui', 'Kepala Dinas Komunikasi dan Informatika', { baris: 2, tampil: (v) => v.mengetahui }),
+          teks('pej_nama', 'Nama yang mengetahui', 'Hendra Wijaya, S.Sos., M.Si.', { tampil: (v) => v.mengetahui }),
+          teks('pej_pangkat', 'Pangkat/golongan (opsional)', 'Pembina Tingkat I (IV/b)', { tampil: (v) => v.mengetahui }),
+          teks('pej_nip', 'NIP (opsional)', '', { tampil: (v) => v.mengetahui }),
+        ],
+      },
+    ],
+    susun(v, g) {
+      const pelaksana = pegawaiTerisi(v.pelaksana), dasar = butir(v.dasar);
+      const SUB = MASUK * 2;
+      let waktuTeks = TITIK;
+      if (v.mulai) {
+        const n = jumlahHari(v.mulai, v.selesai || v.mulai);
+        waktuTeks = n <= 1 ? hariTanggal(v.mulai) : rentangTanggal(v.mulai, v.selesai) + ', selama ' + angkaKurung(n) + ' hari';
+      }
+      const blok = [kopDinas(v, g), v.kop ? J(0.6) : null,
+        { j: 'p', isi: [{ t: 'LAPORAN', b: true }], rata: 'c', s: 1, kw: true },
+        { j: 'p', isi: 'TENTANG', rata: 'c', kw: true },
+        { j: 'p', isi: [{ t: isi(v.tentang).toUpperCase(), b: true }], rata: 'c', kw: true }, J(),
+        subJudul('HURUF', 0, 'Pendahuluan'),
+        subJudul('angka', 0, 'Umum/latar belakang', MASUK, false), ...isiAtau(v.umum, SUB), J(0.4),
+        subJudul('angka', 1, 'Landasan hukum', MASUK, false),
+        dasar.length > 1 ? { j: 'daftar', gaya: 'huruf', butir: dasar, kiri: SUB, gant: MASUK } : P(isi(dasar[0]), { kiri: SUB }), J(0.4),
+        subJudul('angka', 2, 'Maksud dan tujuan', MASUK, false), ...isiAtau(v.maksud, SUB), J(0.6),
+        subJudul('HURUF', 1, 'Kegiatan yang dilaksanakan'),
+        { j: 'kv', kiri: MASUK, baris: [['Waktu', waktuTeks], ['Tempat', isi(v.tempat)], ['Pelaksana', { butir: pelaksana.length ? pelaksana.map((p) => String(p.nama || '').trim() + (ada(p.jabatan) ? ', ' + p.jabatan.trim() : '')) : [TITIK] }]] },
+        ...(ada(v.kegiatan) ? [J(0.4), ...isiBebas(v.kegiatan, { kiri: MASUK })] : []), J(0.6),
+        subJudul('HURUF', 2, 'Hasil yang dicapai'), ...isiAtau(v.hasil, MASUK), J(0.6),
+        subJudul('HURUF', 3, 'Kesimpulan dan Saran'), ...isiAtau(v.saran, MASUK), J(0.6),
+        subJudul('HURUF', 4, 'Penutup'), ...isiAtau(v.penutup, MASUK), J(),
+      ];
+      const dibuat = [{ j: 'kv', kiri: 8.5, baris: [['Dibuat di', isi(v.kota, '..........')], ['Pada tanggal', tanggal(v.tanggal) || '....................']] }, J(0.5)];
+      const kolomPelaksana = (p, i) => ({ atas: [], nama: p.nama, garis: true, bawah: [p.pangkat, nip(p.nip)], gambar: i === 0 ? g.ttd || null : null });
+      const penanda = v.penanda === 'pertama' ? pelaksana.slice(0, 1) : pelaksana.slice();
+      if (!penanda.length) penanda.push({});
+      if (penanda.length === 1) blok.push({ j: 'grup', blok: [...dibuat, { j: 'ttd', kolom: [{ ...kolomPelaksana(penanda[0], 0), atas: ['Yang melaporkan,'] }] }] });
+      else {
+        const barisTtd = [];
+        for (let i = 0; i < penanda.length; i += 2) barisTtd.push({ j: 'ttd', kolom: penanda.slice(i, i + 2).map((p, k) => kolomPelaksana(p, i + k)), posisi: 'tengah' });
+        // tempat, tanggal, dan baris tanda tangan pertama tidak boleh terpisah halaman
+        blok.push({ j: 'grup', blok: [...dibuat, { j: 'p', isi: 'Yang melaporkan,', rata: 'c' }, barisTtd[0]] }, ...barisTtd.slice(1).flatMap((x) => [J(0.5), x]));
+      }
+      if (v.mengetahui) blok.push(J(), { j: 'ttd', posisi: 'tengah', kolom: [kolomPejabat(v, {}, ['Mengetahui,'])] });
+      return { judul: 'Laporan perjalanan dinas' + (ada(v.tempat) ? ' ke ' + v.tempat.trim() : ''), blok };
+    },
+  },
+
+  'notula-rapat': {
+    nama: 'Notula rapat',
+    margin: MARGIN_DINAS, marginTanpaKop: MARGIN_DINAS_POLOS, tampilan: TAMPILAN_DINAS,
+    kelompok: [
+      grupKopDinas(),
+      {
+        judul: 'Rapat',
+        medan: [
+          teks('rapat', 'Sidang/rapat', 'Rapat persiapan bimbingan teknis keamanan informasi'),
+          tgl('hari', 'Hari/tanggal', 0),
+          teks('undangan', 'Surat undangan (opsional)', 'Nomor 048/UND/Diskominfo/XII/2026'),
+          teks('waktu', 'Waktu sidang/rapat', '09.00 sampai 11.30 WITA'),
+          teks('tempat', 'Tempat (opsional)', 'Ruang Rapat Dinas Komunikasi dan Informatika'),
+          area('acara', 'Acara (satu baris satu acara)', 'Pembahasan materi dan narasumber\nPembagian tugas panitia', { baris: 3 }),
+        ],
+      },
+      { judul: 'Pimpinan sidang/rapat', medan: [teks('ketua', 'Ketua', 'Rina Kartika, S.Kom., M.T.'), teks('sekretaris', 'Sekretaris', 'Dimas Pratama, S.T.'), teks('pencatat', 'Pencatat', 'Siti Rahmah, A.Md.'), teks('pencatat_nip', 'NIP pencatat (opsional)', '')] },
+      { judul: 'Peserta', medan: [area('peserta', 'Peserta sidang/rapat (satu baris satu nama atau unsur)', 'Kepala Seksi Persandian\nKepala Seksi Keamanan Informasi\nPranata Komputer Bidang Persandian dan Keamanan Informasi\nPerwakilan Sekretariat', { baris: 5, bantuan: 'Bila peserta banyak, cukup tulis: Daftar hadir terlampir.' })] },
+      {
+        judul: 'Kegiatan sidang/rapat',
+        medan: [
+          area('pembukaan', 'Kata pembukaan', 'Ketua rapat membuka rapat dan menyampaikan rencana bimbingan teknis bagi operator perangkat daerah pada Januari 2027.', { baris: 3, bantuan: BANTU_ISI }),
+          area('pembahasan', 'Pembahasan', '1. Materi meliputi pengamanan akun, rekayasa sosial, dan pelaporan insiden.\n2. Narasumber berasal dari internal Dinas dan instansi pembina persandian.\n3. Undangan dikirim paling lambat dua minggu sebelum kegiatan.', { baris: 5 }),
+          area('keputusan', 'Keputusan atau kesimpulan', 'a. Bimbingan teknis dilaksanakan Kamis, 21 Januari 2027.\nb. Sekretaris rapat menyiapkan konsep undangan dan daftar hadir.', { baris: 3 }),
+        ],
+      },
+      {
+        judul: 'Penanda tangan',
+        medan: [
+          area('pej_jabatan', 'Jabatan pimpinan sidang/rapat', 'Kepala Bidang Persandian dan Keamanan Informasi', { baris: 2 }),
+          teks('pej_nama', 'Nama', 'Rina Kartika, S.Kom., M.T.'),
+          teks('pej_pangkat', 'Pangkat/golongan (opsional)', 'Penata Tingkat I (III/d)'),
+          teks('pej_nip', 'NIP (opsional)', ''),
+          centang('ttd_pencatat', 'Tambah tanda tangan pencatat', true),
+          { id: 'ttd', jenis: 'ttd', label: 'Tanda tangan pimpinan rapat (opsional)' },
+        ],
+      },
+    ],
+    susun(v, g) {
+      const acara = butir(v.acara), peserta = butir(v.peserta);
+      const r1 = [['Sidang/Rapat', isi(v.rapat)], ['Hari/Tanggal', hariTanggal(v.hari) || TITIK]];
+      if (ada(v.undangan)) r1.push(['Surat Undangan', v.undangan.trim()]);
+      r1.push(['Waktu Sidang/Rapat', isi(v.waktu)]);
+      if (ada(v.tempat)) r1.push(['Tempat', v.tempat.trim()]);
+      r1.push(['Acara', { butir: acara.length ? acara : [TITIK] }]);
+      const r2 = [['Pimpinan Sidang/Rapat', '', { tanpaPemisah: true }], ['Ketua', isi(v.ketua), { inden: MASUK }], ['Sekretaris', isi(v.sekretaris), { inden: MASUK }], ['Pencatat', isi(v.pencatat), { inden: MASUK }]];
+      const r3 = [['Peserta Sidang/Rapat', { butir: peserta.length ? peserta : [TITIK] }]];
+      const acuan = [...r1, ...r2, ...r3];
+      const kegiatan = [['Kata pembukaan', v.pembukaan], ['Pembahasan', v.pembahasan], ['Keputusan atau kesimpulan', v.keputusan]].filter(([, x]) => ada(x));
+      const blok = [kopDinas(v, g), v.kop ? J(0.6) : null, ...judulDinas('NOTULA'), J(),
+        { j: 'kv', baris: r1, acuan }, J(0.4), { j: 'kv', baris: r2, acuan }, J(0.4), { j: 'kv', baris: r3, acuan }, J(0.6),
+        { j: 'p', isi: 'Kegiatan Sidang/Rapat:', kw: true }, J(0.3)];
+      if (!kegiatan.length) blok.push(P(TITIK, { kiri: MASUK }));
+      kegiatan.forEach(([judul, x], i) => { blok.push(subJudul('angka', i, judul, 0), ...isiBebas(x, { kiri: MASUK }), J(0.4)); });
+      blok.push(J(0.3), {
+        j: 'ttd', kolom: [
+          v.ttd_pencatat ? { atas: ['Pencatat,'], nama: v.pencatat, garis: true, bawah: [nip(v.pencatat_nip)] } : null,
+          { atas: ['Pimpinan Sidang/Rapat', ...barisJabatan(v.pej_jabatan, '..............................,')], nama: v.pej_nama, garis: true, bawah: [v.pej_pangkat, nip(v.pej_nip)], gambar: g.ttd || null },
+        ],
+      });
+      return { judul: 'Notula' + (ada(v.rapat) ? ' - ' + tanpaTitik(v.rapat) : ''), blok };
+    },
+  },
+
+  'daftar-hadir': {
+    nama: 'Daftar hadir',
+    banyakHalaman: true,
+    margin: { atas: 1.5, kanan: 2, bawah: 1.8, kiri: 2.5 }, marginTanpaKop: { atas: 2, kanan: 2, bawah: 1.8, kiri: 2.5 },
+    tampilan: { huruf: 'sans', ukuran: 11, spasi: 1 },
+    kelompok: [
+      grupKopDinas(),
+      {
+        judul: 'Kegiatan',
+        medan: [
+          teks('judul', 'Judul', 'DAFTAR HADIR'),
+          teks('kegiatan', 'Kegiatan', 'Bimbingan Teknis Keamanan Informasi bagi Operator Perangkat Daerah'),
+          tgl('hari', 'Hari/tanggal', 7, { kerja: true }),
+          teks('waktu', 'Waktu', '08.30 WITA sampai selesai'),
+          teks('tempat', 'Tempat', 'Aula Dinas Komunikasi dan Informatika'),
+        ],
+      },
+      {
+        judul: 'Peserta',
+        medan: [
+          pilih('kol2', 'Kolom kedua', [['Jabatan', 'Jabatan'], ['NIP', 'NIP'], ['NIP/Jabatan', 'NIP/Jabatan'], ['Pangkat/Gol.', 'Pangkat/golongan'], ['Nomor HP', 'Nomor HP']], 'Jabatan'),
+          pilih('kol3', 'Kolom ketiga', [['Instansi', 'Instansi'], ['Unit Kerja', 'Unit kerja'], ['Alamat', 'Alamat'], ['', 'Tanpa kolom ketiga']], 'Instansi'),
+          area('peserta', 'Nama peserta (opsional)', 'Ahmad Fauzi | Pranata Komputer | Dinas Pendidikan\nDewi Lestari | Pranata Humas | Bagian Protokol dan Komunikasi Pimpinan\nMuhammad Rizki | Pengelola Layanan Operasional | Dinas Kesehatan', { baris: 5, bantuan: 'Satu baris satu peserta. Pisahkan kolom dengan tanda | atau tempel langsung dari Excel. Kosongkan bila daftar diisi tangan.' }),
+          pilih('kosong', 'Baris kosong tambahan', [0, 5, 10, 15, 20, 25, 30, 40, 50].map((n) => [String(n), n + ' baris']), '12'),
+          pilih('tinggi', 'Tinggi baris', [['0.8', 'Rapat (0,8 cm)'], ['1', 'Sedang (1 cm)'], ['1.2', 'Longgar (1,2 cm)']], '1'),
+        ],
+      },
+      {
+        judul: 'Penanda tangan (opsional)',
+        medan: [
+          centang('mengetahui', 'Tambah tanda tangan di akhir daftar', true),
+          teks('kota', 'Kota', 'Sukamaju', { tampil: (v) => v.mengetahui }),
+          area('pej_jabatan', 'Jabatan', 'Pejabat Pelaksana Teknis Kegiatan', { baris: 2, tampil: (v) => v.mengetahui }),
+          teks('pej_nama', 'Nama', 'Rina Kartika, S.Kom., M.T.', { tampil: (v) => v.mengetahui }),
+          teks('pej_nip', 'NIP (opsional)', '', { tampil: (v) => v.mengetahui }),
+        ],
+      },
+    ],
+    susun(v, g) {
+      const peserta = String(v.peserta || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split(/\s*\|\s*|\t+/).map((x) => x.trim()));
+      const k3 = ada(v.kol3);
+      const kolom = [{ judul: 'No.', lebar: 7, rata: 'c' }, { judul: 'Nama', lebar: k3 ? 28 : 38, rata: 'l' }, { judul: isi(v.kol2, 'Jabatan'), lebar: k3 ? 22 : 31, rata: 'l' }];
+      if (k3) kolom.push({ judul: v.kol3, lebar: 21, rata: 'l' });
+      kolom.push({ judul: 'Tanda Tangan', lebar: k3 ? 22 : 24, rata: 'l', zigzag: true });
+      const n = Math.min(300, peserta.length + (Number(v.kosong) || 0)) || 10;
+      const baris2 = [];
+      for (let i = 0; i < n; i++) {
+        const p = peserta[i] || [];
+        const r = [String(i + 1), p[0] || '', p[1] || ''];
+        if (k3) r.push(p[2] || '');
+        r.push((i + 1) + '.');
+        baris2.push(r);
+      }
+      const blok = [kopDinas(v, g), v.kop ? J(0.6) : null, ...judulDinas(isi(v.judul, 'DAFTAR HADIR').toUpperCase()), J(0.6),
+        { j: 'kv', baris: [['Kegiatan', isi(v.kegiatan)], ['Hari/tanggal', hariTanggal(v.hari) || TITIK], ['Waktu', isi(v.waktu)], ['Tempat', isi(v.tempat)]] }, J(0.6),
+        { j: 'tabel', kolom, baris: baris2, ulangJudul: true, tinggi: Number(v.tinggi) || 1, tengah: true }];
+      if (v.mengetahui) {
+        blok.push(J(), { j: 'ttd', kolom: [{ atas: [isi(v.kota, '..........') + ', ' + (tanggal(v.hari) || '....................'), ...barisJabatan(v.pej_jabatan, '..............................,')], nama: v.pej_nama, garis: true, bawah: [nip(v.pej_nip)] }] });
+      }
+      return { judul: 'Daftar hadir' + (ada(v.kegiatan) ? ' - ' + tanpaTitik(v.kegiatan) : ''), blok };
+    },
+  },
+
+  'formulir-cuti': {
+    nama: 'Formulir permintaan dan pemberian cuti',
+    margin: { atas: 1.2, kanan: 1.5, bawah: 1.2, kiri: 2 },
+    tampilan: { huruf: 'sans', ukuran: 10, spasi: 1 },
+    kelompok: [
+      {
+        judul: 'Tempat, tanggal, dan tujuan',
+        medan: [teks('kota', 'Kota', 'Sukamaju'), tgl('tanggal', 'Tanggal formulir', 0), teks('kepada', 'Kepada Yth.', 'Kepala Dinas Komunikasi dan Informatika'), teks('di', 'di', 'Sukamaju')],
+      },
+      {
+        judul: 'I. Data pegawai',
+        medan: [
+          teks('nama', 'Nama', 'Dimas Pratama, S.T.'),
+          teks('nip', 'NIP', '', { inputmode: 'numeric' }),
+          teks('jabatan', 'Jabatan', 'Pranata Komputer Ahli Pertama'),
+          teks('masa_kerja', 'Masa kerja', '', { bantuan: 'Kosongkan untuk dihitung dari NIP (bulan dan tahun TMT CPNS).' }),
+          teks('unit', 'Unit kerja', 'Bidang Persandian dan Keamanan Informasi, Dinas Komunikasi dan Informatika'),
+        ],
+      },
+      {
+        judul: 'II sampai IV. Cuti yang diambil',
+        medan: [
+          pilih('jenis', 'Jenis cuti', JENIS_CUTI.map(([k, l]) => [k, l.charAt(0) + l.slice(1).toLowerCase()]), 'tahunan'),
+          area('alasan', 'Alasan cuti', 'Menghadiri pernikahan saudara di luar kota'),
+          tgl('mulai', 'Mulai tanggal', 14, { kerja: true }),
+          tgl('selesai', 'Sampai dengan', 16, { kerja: true }),
+          pilih('hitung', 'Hari kerja kantor', [['5', 'Senin sampai Jumat'], ['6', 'Senin sampai Sabtu']], '5'),
+          teks('lama', 'Lama cuti (opsional)', '', { bantuan: 'Kosongkan agar dihitung otomatis. Cuti tahunan dan alasan penting dihitung dalam hari kerja tanpa libur nasional dan cuti bersama.' }),
+        ],
+      },
+      {
+        judul: 'V. Catatan cuti (biasanya diisi bagian kepegawaian)',
+        medan: [
+          teks('n2', 'Sisa cuti tahunan N-2', ''), teks('ket_n2', 'Keterangan N-2 (opsional)', ''),
+          teks('n1', 'Sisa cuti tahunan N-1', ''), teks('ket_n1', 'Keterangan N-1 (opsional)', ''),
+          teks('n', 'Sisa cuti tahunan N (tahun berjalan)', ''), teks('ket_n', 'Keterangan N (opsional)', ''),
+        ],
+      },
+      { judul: 'VI. Alamat selama cuti', medan: [area('alamat', 'Alamat selama menjalankan cuti', 'Jalan Kenanga Nomor 25, RT 005 RW 002, Banjarmasin', { baris: 2 }), teks('telp', 'Telepon', '')] },
+      {
+        judul: 'VII. Atasan langsung',
+        medan: [
+          teks('atasan_jabatan', 'Jabatan (opsional)', 'Kepala Bidang Persandian dan Keamanan Informasi'), teks('atasan_nama', 'Nama', 'Rina Kartika, S.Kom., M.T.'), teks('atasan_nip', 'NIP', ''),
+          pilih('atasan_putusan', 'Pertimbangan', [['', 'Kosong, diisi tangan'], ['0', 'Disetujui'], ['1', 'Perubahan'], ['2', 'Ditangguhkan'], ['3', 'Tidak disetujui']], ''),
+        ],
+      },
+      {
+        judul: 'VIII. Pejabat yang berwenang memberikan cuti',
+        medan: [
+          teks('pejabat_jabatan', 'Jabatan (opsional)', 'Kepala Dinas Komunikasi dan Informatika'), teks('pejabat_nama', 'Nama', 'Hendra Wijaya, S.Sos., M.Si.'), teks('pejabat_nip', 'NIP', ''),
+          pilih('pejabat_putusan', 'Keputusan', [['', 'Kosong, diisi tangan'], ['0', 'Disetujui'], ['1', 'Perubahan'], ['2', 'Ditangguhkan'], ['3', 'Tidak disetujui']], ''),
+        ],
+      },
+      grupTtd('Tanda tangan pemohon'),
+    ],
+    susun(v, g) {
+      const c = (w, x, o = {}) => ({ w, isi: x == null ? '' : String(x).trim(), ...o });
+      const judulBag = (t) => ({ sel: [{ w: 100, isi: t, b: true }], kw: true });
+      const ji = JENIS_CUTI.findIndex(([k]) => k === v.jenis);
+      const kotak = (i) => (i === ji ? { w: 10, centang: true } : c(10, ''));
+      const putusan = (p) => [0, 1, 2, 3].map((i) => (p !== '' && p != null && Number(p) === i ? { w: 25, centang: true } : c(25, '')));
+      const kepala4 = () => ['DISETUJUI', 'PERUBAHAN****', 'DITANGGUHKAN****', 'TIDAK DISETUJUI****'].map((t) => c(25, t, { rata: 'c' }));
+      const nipAtau = (x) => nip(x) || 'NIP ..............................';
+      const orang = (nama, nomor, atas, gambar) => ({ atas, nama: ada(nama) ? nama : '', kurung: !ada(nama), bawah: [nipAtau(nomor)], gambar: gambar || null });
+      const masa = ada(v.masa_kerja) ? v.masa_kerja.trim() : masaKerjaNip(v.nip, v.tanggal);
+      const lama = lamaCuti(v);
+      const baris3 = [
+        judulBag('I. DATA PEGAWAI'),
+        { sel: [c(15, 'Nama'), c(35, v.nama), c(15, 'NIP'), c(35, v.nip)] },
+        { sel: [c(15, 'Jabatan'), c(35, v.jabatan), c(15, 'Masa Kerja'), c(35, masa)] },
+        { sel: [c(15, 'Unit Kerja'), c(85, v.unit)] },
+        judulBag('II. JENIS CUTI YANG DIAMBIL**'),
+        { sel: [c(40, '1. ' + JENIS_CUTI[0][1]), kotak(0), c(40, '2. ' + JENIS_CUTI[1][1]), kotak(1)] },
+        { sel: [c(40, '3. ' + JENIS_CUTI[2][1]), kotak(2), c(40, '4. ' + JENIS_CUTI[3][1]), kotak(3)] },
+        { sel: [c(40, '5. ' + JENIS_CUTI[4][1]), kotak(4), c(40, '6. ' + JENIS_CUTI[5][1]), kotak(5)] },
+        judulBag('III. ALASAN CUTI'),
+        { sel: [c(100, v.alasan)] },
+        judulBag('IV. LAMANYA CUTI'),
+        { sel: [c(10, 'Selama'), c(24, lama || '....... (hari/bulan/tahun)*'), c(15, 'mulai tanggal'), c(21, tanggal(v.mulai)), c(7, 's/d', { rata: 'c' }), c(23, tanggal(v.selesai))] },
+        judulBag('V. CATATAN CUTI***'),
+        { sel: [c(46, '1. CUTI TAHUNAN'), c(46, '2. CUTI BESAR'), c(8, '')] },
+        { sel: [c(11, 'Tahun', { rata: 'c' }), c(11, 'Sisa', { rata: 'c' }), c(24, 'Keterangan', { rata: 'c' }), c(46, '3. CUTI SAKIT'), c(8, '')] },
+        { sel: [c(11, 'N-2', { rata: 'c' }), c(11, v.n2, { rata: 'c' }), c(24, v.ket_n2), c(46, '4. CUTI MELAHIRKAN'), c(8, '')] },
+        { sel: [c(11, 'N-1', { rata: 'c' }), c(11, v.n1, { rata: 'c' }), c(24, v.ket_n1), c(46, '5. CUTI KARENA ALASAN PENTING'), c(8, '')] },
+        { sel: [c(11, 'N', { rata: 'c' }), c(11, v.n, { rata: 'c' }), c(24, v.ket_n), c(46, '6. CUTI DI LUAR TANGGUNGAN NEGARA'), c(8, '')] },
+        judulBag('VI. ALAMAT SELAMA MENJALANKAN CUTI'),
+        { sel: [c(50, v.alamat, { vm: 'mulai' }), c(15, 'TELP'), c(35, v.telp)] },
+        { sel: [c(50, '', { vm: 'lanjut' }), { w: 50, ttd: orang(v.nama, v.nip, ['Hormat saya,'], g.ttd) }] },
+        judulBag('VII. PERTIMBANGAN ATASAN LANGSUNG**'),
+        { sel: kepala4(), kw: true },
+        { sel: putusan(v.atasan_putusan), tinggi: 0.55, kw: true },
+        { sel: [c(50, ''), { w: 50, ttd: orang(v.atasan_nama, v.atasan_nip, barisJabatan(v.atasan_jabatan)) }] },
+        judulBag('VIII. KEPUTUSAN PEJABAT YANG BERWENANG MEMBERIKAN CUTI**'),
+        { sel: kepala4(), kw: true },
+        { sel: putusan(v.pejabat_putusan), tinggi: 0.55, kw: true },
+        { sel: [c(50, ''), { w: 50, ttd: orang(v.pejabat_nama, v.pejabat_nip, barisJabatan(v.pejabat_jabatan)) }] },
+      ];
+      const acuan = ['****', 'N-2'];
+      const blok = [
+        { j: 'p', isi: baris(tempatTanggal(v), 'Kepada', 'Yth. ' + isi(v.kepada), 'di ' + isi(v.di, '....................')), kiri: 9.5, rata: 'l' }, J(0.5),
+        { j: 'p', isi: [{ t: 'FORMULIR PERMINTAAN DAN PEMBERIAN CUTI', b: true }], rata: 'c', s: 1, kw: true }, J(0.4),
+        { j: 'kisi', baris: baris3, padY: 1.5, ruangTtd: 38 }, J(0.3),
+        { j: 'p', isi: 'Catatan:', s: -2, kw: true },
+        { j: 'kv', s: -2, pemisah: '', kiri: 0.3, acuan, baris: [['*', 'Coret yang tidak perlu'], ['**', 'Pilih salah satu dengan memberi tanda centang (√)'], ['***', 'Diisi oleh pejabat yang menangani bidang kepegawaian sebelum PNS mengajukan cuti'], ['****', 'Diberi tanda centang dan alasannya']] },
+        { j: 'kv', s: -2, pemisah: '=', kiri: 0.3, acuan, baris: [['N', 'Cuti tahun berjalan'], ['N-1', 'Sisa cuti 1 (satu) tahun sebelumnya'], ['N-2', 'Sisa cuti 2 (dua) tahun sebelumnya']] },
+      ];
+      return { judul: 'Formulir cuti' + (ada(v.nama) ? ' - ' + v.nama.trim() : ''), blok };
+    },
+  },
 };
 
 function uangPolos(n) {
@@ -662,6 +1224,6 @@ function uangPolos(n) {
 
 export const BAWAAN_TAMPILAN = { kertas: 'A4', huruf: 'serif', ukuran: 12, spasi: 1.15 };
 export function marginTemplat(t, v) {
-  const m = t.margin === MARGIN_KOP && !v.kop ? MARGIN : t.margin || MARGIN;
-  return m;
+  if (t.marginTanpaKop && !v.kop) return t.marginTanpaKop;
+  return t.margin === MARGIN_KOP && !v.kop ? MARGIN : t.margin || MARGIN;
 }

@@ -2,7 +2,7 @@
   "name": "Suratku: surat dan kuitansi siap cetak",
   "short_name": "Suratku",
   "lang": "id",
-  "description": "Buat surat izin, surat kuasa, kuitansi, dan nota. Unduh PDF atau Word.",
+  "description": "Buat surat izin, surat kuasa, nota dinas, formulir cuti, kuitansi, dan nota. Unduh PDF atau Word.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

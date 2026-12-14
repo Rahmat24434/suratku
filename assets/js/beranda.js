@@ -1,6 +1,6 @@
 // Beranda: tampilkan contoh surat sungguhan (dibuat oleh mesin yang sama dengan editor) di dalam map.
-import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=d8f5a121b9';
-import { tataLetak, keSVG, CM } from './mesin.js?v=33ac1f61bb';
+import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=4299a05d21';
+import { tataLetak, keSVG, CM } from './mesin.js?v=ddd965780d';
 import { isoHariIni, isoHariKerja } from './angka.js?v=e39c6fe309';
 
 const wadah = document.getElementById('contoh-surat');
@@ -11,7 +11,7 @@ function contoh(id) {
   const t = TEMPLAT[id], v = {};
   for (const g of t.kelompok) for (const m of g.medan) {
     if (m.jenis === 'tanggal') v[m.id] = m.kerja ? isoHariKerja(Number(m.contoh) || 0) : isoHariIni(Number(m.contoh) || 0);
-    else if (m.jenis === 'barang') v[m.id] = m.contoh;
+    else if (m.jenis === 'barang' || m.jenis === 'kartu') v[m.id] = m.contoh;
     else if (m.jenis === 'centang') v[m.id] = !!m.contoh;
     else if (m.contoh != null) v[m.id] = m.contoh;
   }

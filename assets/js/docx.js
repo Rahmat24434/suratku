@@ -1,6 +1,6 @@
 // Penulis berkas Word (.docx) Suratku. Membaca daftar blok yang sama dengan mesin.js,
 // jadi isi berkas Word sama dengan pratinjau dan PDF. Hasilnya bisa disunting di Word, WPS, atau Google Dokumen.
-import { keRun, lebar, bersihkan, dataUrlKeByte, KERTAS, CM } from './mesin.js?v=33ac1f61bb';
+import { keRun, lebar, bersihkan, dataUrlKeByte, penanda, lebarLabelKv, KERTAS, CM } from './mesin.js?v=ddd965780d';
 
 const TW = (pt) => Math.round(pt * 20); // twip
 const EMU = (pt) => Math.round(pt * 12700);
@@ -50,13 +50,14 @@ function tabel(lebarKol, baris, o = {}) {
     '<w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid>' +
     lebarKol.map((w) => `<w:gridCol w:w="${TW(w)}"/>`).join('') + '</w:tblGrid>';
   for (const r of baris) {
-    x += '<w:tr>' + (r.judul ? '<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' : '<w:trPr><w:cantSplit/></w:trPr>');
+    x += '<w:tr><w:trPr><w:cantSplit/>' + (r.tinggi ? `<w:trHeight w:val="${TW(r.tinggi)}" w:hRule="atLeast"/>` : '') + (r.judul ? '<w:tblHeader/>' : '') + '</w:trPr>';
     let ci = 0;
     for (const sel of r.sel) {
       const span = sel.span || 1;
       const w = lebarKol.slice(ci, ci + span).reduce((a, b) => a + b, 0);
       ci += span;
       let tc = `<w:tcW w:w="${TW(w)}" w:type="dxa"/>` + (span > 1 ? `<w:gridSpan w:val="${span}"/>` : '');
+      if (sel.vm) tc += sel.vm === 'mulai' ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>';
       if (sel.shd) tc += `<w:shd w:val="clear" w:color="auto" w:fill="${sel.shd}"/>`;
       if (sel.vAlign) tc += `<w:vAlign w:val="${sel.vAlign}"/>`;
       const isi = sel.xml && sel.xml.endsWith('</w:p>') ? sel.xml : (sel.xml || '') + par('', { spacing: tinggiTepat(1) });
@@ -81,7 +82,7 @@ class Penulis {
     this.gambar = []; // {src, nama, rid}
     this.idGambar = 0;
   }
-  lebarTeks(t, b) { return lebar(bersihkan(t), this.kel + (b ? 'b' : 'r'), this.s); }
+  lebarTeks(t, b, s) { return lebar(bersihkan(t), this.kel + (b ? 'b' : 'r'), s || this.s); }
   img(im, wPt, hPt) {
     let g = this.gambar.find((x) => x.src === im.src);
     if (!g) { g = { src: im.src, nama: 'gambar' + (this.gambar.length + 1) + '.jpeg', rid: 'rIdG' + (this.gambar.length + 1) }; this.gambar.push(g); }
@@ -105,16 +106,61 @@ class Penulis {
     if (b.inden) ind.push(`w:firstLine="${TW(b.inden * CM)}"`);
     return par(runs(b.isi, b.s ? { sz: this.s + b.s } : {}), { jc: JC[b.rata || 'l'], ind: ind.join(' '), keepNext: b.kw || b.utuh });
   }
-  kvTabel(barisKv, kiri, ekstraKanan, acuan) {
-    const lw = Math.max(...(acuan || barisKv.map(([k]) => k)).map((k) => this.lebarTeks(k))) + this.s * 0.6;
-    const tw = this.lebarTeks(':') + this.s * 0.45;
+  kvTabel(barisKv, kiri, ekstraKanan, acuan, s, pemisah = ':') {
+    s = s || this.s;
+    const lw = lebarLabelKv(acuan || barisKv, (k) => this.lebarTeks(k, false, s)) + s * 0.6;
+    const tw = pemisah ? this.lebarTeks(pemisah, false, s) + s * 0.45 : 0;
     const vw = this.CW - kiri - lw - tw - (ekstraKanan || 0);
     return { lw, tw, vw };
   }
+  // isi sel nilai kv: teks, daftar {butir}, atau kv bertingkat {kv}
+  nilaiKv(v, w, s) {
+    const sz = s === this.s ? {} : { sz: s };
+    if (v && typeof v === 'object' && !Array.isArray(v) && v.butir) {
+      const butir = v.butir.filter((x) => x != null && (typeof x === 'object' || String(x).trim() !== ''));
+      if (!butir.length) return par('');
+      if (butir.length === 1 && !v.selaluNomor) return this.nilaiKv(butir[0], w, s);
+      const mulai = v.mulai || 0;
+      let gant = v.gant ? v.gant * CM : this.lebarTeks('8.', false, s);
+      if (!v.gant) { butir.forEach((_, i) => { gant = Math.max(gant, this.lebarTeks(penanda(v.gaya, i + mulai), false, s)); }); gant += s * 0.55; }
+      return butir.map((it, i) => {
+        const tanda = penanda(v.gaya, i + mulai);
+        if (it && typeof it === 'object' && !Array.isArray(it) && it.kv) {
+          const u = this.ukurKv(it.kv, w - gant, s, it.acuan, it.pemisah);
+          return tabel([gant, u.lw, u.tw, u.vw].filter((x, j) => j !== 2 || u.tw), it.kv.map(([k, x], j) => ({
+            sel: [{ xml: par(j === 0 ? run({ t: tanda }, sz) : '') }, { xml: par(runs(k, sz)) }].concat(u.tw ? [{ xml: par(run({ t: it.pemisah || ':' }, sz)) }] : []).concat([{ xml: this.nilaiKv(x, u.vw, s) }]),
+          }))) + par('', { spacing: tinggiTepat(1) });
+        }
+        const isi = it && typeof it === 'object' && !Array.isArray(it) && 'isi' in it ? it.isi : it;
+        return par(run({ t: tanda + '\t' }, sz) + runs(isi, sz), {
+          tabs: `<w:tab w:val="left" w:pos="${TW(gant)}"/>`, ind: `w:left="${TW(gant)}" w:hanging="${TW(gant)}"`, jc: JC[v.rata || 'j'],
+        });
+      }).join('');
+    }
+    if (v && typeof v === 'object' && !Array.isArray(v) && v.kv) {
+      const u = this.ukurKv(v.kv, w, s, v.acuan, v.pemisah);
+      return tabel([u.lw, u.tw, u.vw].filter((x, j) => j !== 1 || u.tw), v.kv.map(([k, x]) => ({
+        sel: [{ xml: par(runs(k, sz)) }].concat(u.tw ? [{ xml: par(run({ t: v.pemisah || ':' }, sz)) }] : []).concat([{ xml: this.nilaiKv(x, u.vw, s) }]),
+      })));
+    }
+    const isi = v && typeof v === 'object' && !Array.isArray(v) && 'isi' in v ? v.isi : v;
+    return par(runs(isi, sz), v && v.rata ? { jc: JC[v.rata] } : {});
+  }
+  ukurKv(baris, w, s, acuan, pemisah = ':') {
+    const lw = Math.max(...(acuan || baris.map(([k]) => k)).map((k) => this.lebarTeks(k, false, s))) + s * 0.6;
+    const tw = pemisah ? this.lebarTeks(pemisah, false, s) + s * 0.45 : 0;
+    return { lw, tw, vw: w - lw - tw };
+  }
   kv(b) {
     if (!b.baris.length) return '';
-    const kiri = (b.kiri || 0) * CM, u = this.kvTabel(b.baris, kiri, 0, b.acuan);
-    return tabel([u.lw, u.tw, u.vw], b.baris.map(([k, v]) => ({ sel: [{ xml: par(runs(k)) }, { xml: par(run({ t: ':' })) }, { xml: par(runs(v)) }] })), { ind: kiri });
+    const s = b.s ? this.s + b.s : this.s, pem = b.pemisah == null ? ':' : b.pemisah;
+    const sz = s === this.s ? {} : { sz: s };
+    const kiri = (b.kiri || 0) * CM, u = this.kvTabel(b.baris, kiri, 0, b.acuan, s, pem);
+    const lebarKol = pem ? [u.lw, u.tw, u.vw] : [u.lw, u.vw];
+    return tabel(lebarKol, b.baris.map(([k, v, o = {}]) => ({
+      sel: [{ xml: par(runs(k, sz), o.inden ? { ind: `w:left="${TW(o.inden * CM)}"` } : {}) }]
+        .concat(pem ? [{ xml: par(o.tanpaPemisah ? '' : run({ t: pem }, sz)) }] : []).concat([{ xml: this.nilaiKv(v, u.vw, s) }]),
+    })), { ind: kiri });
   }
   kepala(b) {
     const kanan = b.kanan || '';
@@ -127,12 +173,17 @@ class Penulis {
     })));
   }
   daftar(b) {
-    const kiri = (b.kiri || 0) * CM;
-    const tanda = (i) => (b.gaya === 'huruf' ? String.fromCharCode(97 + (i % 26)) + '.' : b.gaya === 'titik' ? '•' : (i + 1) + '.');
-    const gant = Math.max(this.lebarTeks(tanda(Math.max(0, b.butir.length - 1))), this.lebarTeks('8.')) + this.s * 0.55;
-    return b.butir.map((isi, i) => par(run({ t: tanda(i) + '\t' }) + runs(isi), {
-      tabs: `<w:tab w:val="left" w:pos="${TW(kiri + gant)}"/>`, ind: `w:left="${TW(kiri + gant)}" w:hanging="${TW(gant)}"`, jc: JC[b.rata || 'j'],
+    const s = b.s ? this.s + b.s : this.s, sz = s === this.s ? {} : { sz: s };
+    const kiri = (b.kiri || 0) * CM, mulai = b.mulai || 0;
+    let gant = b.gant ? b.gant * CM : this.lebarTeks('8.', false, s);
+    if (!b.gant) { b.butir.forEach((_, i) => { gant = Math.max(gant, this.lebarTeks(penanda(b.gaya, i + mulai), false, s)); }); gant += s * 0.55; }
+    return b.butir.map((isi, i) => par(run({ t: penanda(b.gaya, i + mulai) + '\t' }, sz) + runs(isi, sz), {
+      tabs: `<w:tab w:val="left" w:pos="${TW(kiri + gant)}"/>`, ind: `w:left="${TW(kiri + gant)}" w:hanging="${TW(gant)}"`, jc: JC[b.rata || 'j'], keepNext: b.kw,
     })).join('');
+  }
+  garis(b) {
+    const h = this.lh * (b.h == null ? 0.6 : b.h);
+    return par('', { bdr: `<w:bottom w:val="single" w:sz="${Math.round((b.tebal || 0.8) * 8)}" w:space="1" w:color="000000"/>`, spacing: tinggiTepat(h / 2) }) + par('', { spacing: tinggiTepat(h / 2) });
   }
   kop(b) {
     const sz = { besar: this.s + 3, sedang: this.s + 1, kecil: Math.max(8, this.s - 2) };
@@ -145,12 +196,26 @@ class Penulis {
     } else x = teks;
     return x + par('', { bdr: '<w:bottom w:val="thickThinSmallGap" w:sz="24" w:space="1" w:color="000000"/>', spacing: tinggiTepat(4) });
   }
-  ttdKolom(k, w, nAtas) {
+  // perkiraan jumlah baris teks setelah dilipat di lebar w
+  barisLipat(t, w) {
+    let n = 0;
+    for (const bagian of String(t || '').split('\n')) {
+      let cur = 0;
+      n++;
+      for (const kata of bagian.split(' ')) {
+        const kw = this.lebarTeks(kata), sp = cur ? this.lebarTeks(' ') : 0;
+        if (cur && cur + sp + kw > w) { n++; cur = kw; } else cur += sp + kw;
+      }
+    }
+    return n;
+  }
+  barisAtas(k, w) { return (k.atas || []).reduce((a, t) => a + this.barisLipat(keRun(t).map((r) => r.t).join(''), w - 6), 0); }
+  ttdKolom(k, w, nAtas, ruangPaksa) {
     const rata = JC[k.rata || 'c'];
     let x = '';
-    for (let i = (k.atas || []).length; i < nAtas; i++) x += par('');
+    for (let i = this.barisAtas(k, w); i < nAtas; i++) x += par('');
     (k.atas || []).forEach((t) => { x += par(runs(t), { jc: rata }); });
-    const ruang = Math.max(58, this.lh * 3.6);
+    const ruang = ruangPaksa || Math.max(58, this.lh * 3.6);
     if (k.gambar) {
       const [gw, gh] = this.ukur(k.gambar, Math.min(w - 8, 5.2 * CM), ruang);
       x += par(this.img(k.gambar, gw, gh), { jc: rata });
@@ -164,7 +229,8 @@ class Penulis {
   }
   ttd(b) {
     const kol = b.kolom.filter(Boolean);
-    const nAtas = Math.max(...kol.map((k) => (k.atas || []).length));
+    const wKol = kol.length === 1 ? (b.posisi === 'penuh' ? this.CW : this.CW * 0.46) : this.CW / kol.length;
+    const nAtas = Math.max(...kol.map((k) => this.barisAtas(k, wKol)));
     if (kol.length === 1) {
       const posisi = b.posisi || 'kanan', w = posisi === 'penuh' ? this.CW : this.CW * 0.46, sisa = this.CW - w;
       const isi = { xml: this.ttdKolom(kol[0], w, nAtas) };
@@ -180,11 +246,50 @@ class Penulis {
     const s = b.s ? this.s + b.s : this.s;
     const tot = b.kolom.reduce((a, k) => a + k.lebar, 0);
     const lw = b.kolom.map((k) => (k.lebar / tot) * this.CW);
-    const pp = (isi, rata, tebal) => par(runs(isi, { sz: s, b: tebal }), { jc: JC[rata || 'l'], spacing: '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' });
-    const baris = [{ judul: true, sel: b.kolom.map((k) => ({ xml: pp(k.judul, 'c', true), shd: 'E6E8EB' })) }];
-    b.baris.forEach((r) => baris.push({ sel: r.map((c, i) => ({ xml: pp(c, b.kolom[i].rata) })) }));
+    const pp = (isi, rata, tebal, ind) => par(runs(isi, { sz: s, b: tebal }), { jc: JC[rata || 'l'], ind, spacing: '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' });
+    const baris = [{ judul: true, sel: b.kolom.map((k) => ({ xml: pp(k.judul, 'c', true), shd: 'E6E8EB', vAlign: 'center' })) }];
+    b.baris.forEach((r, ri) => baris.push({
+      tinggi: b.tinggi ? b.tinggi * CM : 0,
+      sel: r.map((c, i) => ({ xml: pp(c, b.kolom[i].rata, false, b.kolom[i].zigzag && ri % 2 === 1 ? `w:left="${TW(lw[i] * 0.48)}"` : ''), vAlign: b.tinggi ? 'center' : undefined })),
+    }));
     (b.kaki || []).forEach((r) => baris.push({ sel: [{ xml: pp(r[0], 'r', true), span: lw.length - 1 }, { xml: pp(r[1], b.kolom[lw.length - 1].rata, true) }] }));
     return tabel(lw, baris, { garis: garisSemua(6), mar: [2.5, 4, 2.5, 4] });
+  }
+  kisi(b) {
+    const s = b.s ? this.s + b.s : this.s, sz = s === this.s ? {} : { sz: s };
+    const kiri = (b.kiri || 0) * CM, W = this.CW - kiri, pad = 3.5;
+    const bulat = (x) => Math.round(x * 100) / 100;
+    const batas = new Set([0, 100]);
+    const posisi = b.baris.map((r) => {
+      const tot = r.sel.reduce((a, c) => a + (c.w || 0), 0) || 100;
+      let a = 0;
+      return r.sel.map((c) => { const x0 = bulat(a); a += ((c.w || 0) / tot) * 100; const x1 = bulat(a); batas.add(x0); batas.add(x1); return [x0, x1]; });
+    });
+    const grid = [...batas].sort((p, q) => p - q);
+    const lebarKol = grid.slice(1).map((g, i) => ((g - grid[i]) / 100) * W);
+    const ruang = b.ruangTtd || Math.max(40, s * 1.15 * 3.2);
+    const pp = (isi, c) => par(runs(isi, { ...sz, b: c.b }), { jc: JC[c.rata || 'l'], spacing: '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' });
+    const baris = b.baris.map((r, ri) => ({
+      tinggi: r.tinggi ? r.tinggi * CM : 0,
+      sel: r.sel.map((c, ci) => {
+        const [x0, x1] = posisi[ri][ci];
+        const i0 = grid.indexOf(x0), i1 = grid.indexOf(x1), span = Math.max(1, i1 - i0);
+        const w = lebarKol.slice(i0, i1).reduce((p, q) => p + q, 0);
+        let xml;
+        if (c.vm === 'lanjut') xml = par('');
+        else if (c.ttd) xml = this.ttdKolom(c.ttd, w - 2 * pad, 0, ruang);
+        else if (c.centang) xml = par(run({ t: '√', b: true }, { sz: s * 1.15 }), { jc: 'center' });
+        else xml = pp(c.isi, c);
+        return { xml, span, vm: c.vm, shd: c.latar ? c.latar.replace('#', '') : undefined, vAlign: c.centang || c.tengah ? 'center' : undefined };
+      }),
+    }));
+    const padY = b.padY == null ? 2 : Math.max(0.8, b.padY - 0.4);
+    return tabel(lebarKol, baris, { garis: garisSemua(6, '000000'), mar: [padY, pad, padY, pad], ind: kiri });
+  }
+  // grup: semua paragraf diberi "keep with next" supaya Word tidak memisahkan isinya ke halaman lain
+  grup(b) {
+    const x = b.blok.filter((c) => c && typeof this[c.j] === 'function').map((c) => this[c.j](c)).join('');
+    return x.replace(/<w:pPr>(?!<w:keepNext\/>)/g, '<w:pPr><w:keepNext/>').replace(/<w:p>(?!<w:pPr>)/g, '<w:p><w:pPr><w:keepNext/></w:pPr>');
   }
   potong() {
     return par('', { bdr: `<w:bottom w:val="dashed" w:sz="6" w:space="1" w:color="${ABU}"/>`, spacing: tinggiTepat(this.lh) }) + par('', { spacing: tinggiTepat(this.lh * 0.8) });

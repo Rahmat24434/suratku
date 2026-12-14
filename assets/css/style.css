@@ -77,7 +77,7 @@ p { margin: 0 0 1rem; }
 .medan input:focus, .medan textarea:focus, .medan select:focus, .barang input:focus { border-color: var(--tinta); outline: 3px solid rgba(35, 58, 142, .25); outline-offset: 0; }
 .medan select { appearance: auto; }
 .bantu { font-size: .85rem; color: var(--teks-2); margin: 5px 0 0; }
-.centang { display: flex; gap: 10px; align-items: flex-start; font-weight: 500 !important; cursor: pointer; }
+.centang, .medan > label.centang { display: flex; gap: 10px; align-items: flex-start; font-weight: 500 !important; cursor: pointer; }
 .centang input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--tinta); flex: none; }
 .uang-info { font-size: .88rem; color: var(--tinta-gelap); margin: 6px 0 0; min-height: 1.2em; }
 .dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
@@ -89,6 +89,15 @@ p { margin: 0 0 1rem; }
 .barang-sub:empty { display: none; }
 .barang-baris .tombol-ikon { grid-column: 5; grid-row: 1; }
 .barang > .tombol { justify-self: start; }
+/* kartu pegawai */
+.kartu-daftar { display: grid; gap: 10px; }
+.kartu-daftar > .tombol { justify-self: start; }
+.kartu { border: 1px solid var(--garis); border-radius: 8px; padding: 8px 12px 12px; background: var(--pita); }
+.kartu-kepala { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; font-weight: 700; color: var(--teks-2); margin-bottom: 4px; }
+.kartu-isi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; }
+.kartu-medan { display: grid; gap: 3px; font-size: .8rem; font-weight: 600; color: var(--teks-2); }
+.kartu-medan input { padding: 8px 10px; font-size: .95rem; min-height: 40px; }
+.kartu-medan:first-child, .kartu-medan:last-child { grid-column: 1 / -1; }
 .gambar-pilih { display: grid; gap: 10px; justify-items: start; }
 .gambar-mini { max-height: 70px; max-width: 220px; border: 1px solid var(--garis); border-radius: 4px; background: #fff; padding: 4px; }
 
@@ -169,6 +178,47 @@ table.data th { background: var(--pita); }
 .terbilang-label { grid-column: 1 / -1; margin: 0; font-size: .82rem; color: var(--teks-2); }
 .terbilang-teks { margin: 0; font-family: 'Suratku Serif', 'Times New Roman', serif; font-size: 1.15rem; }
 
+/* kalkulator cuti */
+.segmen { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--garis-kuat); border-radius: 6px; overflow: hidden; }
+.segmen button { font: 600 .92rem var(--sans); padding: 8px 16px; min-height: 42px; border: 0; background: #fff; color: var(--teks-2); cursor: pointer; }
+.segmen button + button { border-left: 1px solid var(--garis-kuat); }
+.segmen button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+.tiga-kolom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+.lembar-cuti { padding: clamp(18px, 3vw, 32px); max-width: 640px; }
+.hasil-label { margin: 0; font-size: .9rem; color: var(--teks-2); }
+.hasil-angka { margin: 0; font-family: var(--ketik); font-weight: 700; line-height: 1.05; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#c-angka { font-size: clamp(3.2rem, 2.2rem + 4vw, 4.6rem); color: var(--tinta); }
+#c-satuan-hasil { font-size: 1.35rem; }
+.hasil-rentang { margin: 8px 0 0; font-weight: 600; }
+.hasil-masuk { margin: 2px 0 16px; color: var(--stempel); font-weight: 700; }
+.hasil-masuk:empty { display: none; }
+.kalender { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 14px 22px; margin: 4px 0 10px; }
+.kalender:empty, .legenda[hidden] { display: none; }
+.bulan-judul { margin: 0 0 6px; font-weight: 700; font-size: .9rem; }
+.bulan-kisi { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.bulan-hari { font-size: .7rem; color: var(--teks-2); padding-bottom: 2px; }
+.tgl { display: block; min-width: 24px; line-height: 26px; border-radius: 4px; color: var(--teks); }
+.tgl-akhir { color: #8A929C; }
+.tgl-libur { color: #B3261E; font-weight: 700; }
+.tgl-cb { color: var(--stempel); font-weight: 700; }
+.tgl-lewat { background: var(--tinta-muda); }
+.tgl-cuti { background: var(--tinta); color: #fff; font-weight: 700; }
+.tgl-masuk { box-shadow: inset 0 0 0 2px var(--stempel); font-weight: 700; }
+.legenda { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 0 0 16px; font-size: .8rem; color: var(--teks-2); }
+.legenda li { display: flex; align-items: center; gap: 6px; }
+.legenda .tgl { display: inline-block; width: 26px; text-align: center; font-size: .75rem; }
+.hasil-sub { font-family: var(--sans); font-size: .92rem; margin: 6px 0 4px; letter-spacing: 0; }
+.lewati-daftar, .cuti-catatan { margin: 0; padding-left: 1.15rem; font-size: .92rem; }
+.lewati-daftar li, .cuti-catatan li { margin-bottom: 3px; }
+.sisa { display: grid; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--garis-kuat); }
+.sisa:empty { display: none; }
+.sisa-baris { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; font-size: .95rem; }
+.sisa-baris small { grid-column: 1 / -1; color: var(--teks-2); font-size: .8rem; }
+.sisa-sisa strong { color: var(--tinta); font-size: 1.15rem; }
+.sisa-kurang strong { color: #B3261E; font-size: 1.15rem; }
+.cuti-catatan { margin-top: 16px; color: var(--teks-2); font-size: .88rem; }
+.cuti-catatan:empty { display: none; }
+
 /* kaki */
 .kaki { border-top: 1px solid var(--garis); background: var(--pita); margin-top: 24px; }
 .kaki-dalam { max-width: 1240px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 40px) 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px; font-size: .92rem; }
@@ -181,6 +231,7 @@ table.data th { background: var(--pita); }
 
 @media (max-width: 960px) {
   .editor { grid-template-columns: minmax(0, 1fr); padding-bottom: 96px; }
+  .editor.alat-cuti { padding-bottom: 24px; }
   .panggung { position: static; }
   .map-isi { max-height: none; }
   .pembuka { grid-template-columns: minmax(0, 1fr); }
@@ -189,6 +240,8 @@ table.data th { background: var(--pita); }
 }
 @media (max-width: 560px) {
   .dua-kolom { grid-template-columns: 1fr; }
+  .kartu-isi { grid-template-columns: minmax(0, 1fr); }
+  .segmen { display: grid; }
   .navigasi { gap: 2px 14px; font-size: .9rem; }
   .daftar-isi a { flex-wrap: wrap; gap: 2px 10px; }
   .daftar-isi .titik { display: none; }

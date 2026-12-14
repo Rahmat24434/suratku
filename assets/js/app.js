@@ -1,8 +1,8 @@
 // Antarmuka editor Suratku: formulir dibuat dari templat, pratinjau diperbarui saat mengetik,
 // lalu surat diunduh sebagai PDF atau Word, dicetak, atau disalin sebagai teks. Semua berjalan di perangkat.
-import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=d8f5a121b9';
-import { tataLetak, keSVG, kePDF, keTeks, KERTAS, CM } from './mesin.js?v=33ac1f61bb';
-import { keDocx } from './docx.js?v=3d6d7bbf3f';
+import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=4299a05d21';
+import { tataLetak, keSVG, kePDF, keTeks, KERTAS, CM } from './mesin.js?v=ddd965780d';
+import { keDocx } from './docx.js?v=e67b31f614';
 import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan } from './angka.js?v=e39c6fe309';
 
 const cfg = JSON.parse(document.getElementById('cfg').textContent);
@@ -25,9 +25,11 @@ function el(tag, attr = {}, ...anak) {
 
 // ---------------------------------------------------------------- keadaan
 const semuaMedan = T.kelompok.flatMap((g) => g.medan);
+const kartuKosong = (m) => Object.fromEntries(m.kolom.map(([k]) => [k, '']));
 function nilaiContoh(m) {
   if (m.jenis === 'tanggal') return m.kerja ? isoHariKerja(Number(m.contoh) || 0) : isoHariIni(Number(m.contoh) || 0);
   if (m.jenis === 'barang') return JSON.parse(JSON.stringify(m.contoh || [{ nama: '', qty: '', satuan: '', harga: '' }]));
+  if (m.jenis === 'kartu') return JSON.parse(JSON.stringify(m.contoh && m.contoh.length ? m.contoh : [kartuKosong(m)]));
   if (m.jenis === 'centang') return !!m.contoh;
   if (m.jenis === 'cepat' || m.jenis === 'ttd' || m.jenis === 'logo') return undefined;
   return m.contoh == null ? '' : m.contoh;
@@ -49,18 +51,32 @@ try {
     for (const m of semuaMedan) if (m.jenis === 'tanggal' && !S.diubah[m.id]) S.nilai[m.id] = nilaiContoh(m);
   }
 } catch (e) { /* penyimpanan tidak tersedia */ }
+// isian titipan dari halaman lain di Suratku (misalnya kalkulator cuti), dipakai sekali lalu dihapus
+try {
+  const kunciTitip = 'suratku:titip:' + cfg.templat;
+  const titip = JSON.parse(localStorage.getItem(kunciTitip) || 'null');
+  localStorage.removeItem(kunciTitip);
+  if (titip && titip.nilai && Date.now() - (titip.waktu || 0) < 864e5) {
+    for (const [k, x] of Object.entries(titip.nilai)) if (semuaMedan.some((m) => m.id === k)) { S.nilai[k] = x; S.diubah[k] = true; }
+    setTimeout(() => { simpan(); status('Isian dari kalkulator cuti sudah dimasukkan. Periksa lalu lengkapi data lainnya.'); }, 0);
+  }
+} catch (e) { /* penyimpanan tidak tersedia */ }
 const param = new URLSearchParams(location.search);
-for (const m of semuaMedan) if (param.has(m.id) && m.jenis !== 'barang') { S.nilai[m.id] = param.get(m.id); S.diubah[m.id] = true; }
+for (const m of semuaMedan) if (param.has(m.id) && m.jenis !== 'barang' && m.jenis !== 'kartu') { S.nilai[m.id] = param.get(m.id); S.diubah[m.id] = true; }
 
 let tundaSimpan = 0;
+function tulisSimpan() {
+  tundaSimpan = 0;
+  try { localStorage.setItem(KUNCI, JSON.stringify(S)); } catch (e) {
+    try { localStorage.setItem(KUNCI, JSON.stringify({ ...S, gambar: {} })); } catch (e2) { /* abaikan */ }
+  }
+}
 function simpan() {
   clearTimeout(tundaSimpan);
-  tundaSimpan = setTimeout(() => {
-    try { localStorage.setItem(KUNCI, JSON.stringify(S)); } catch (e) {
-      try { localStorage.setItem(KUNCI, JSON.stringify({ ...S, gambar: {} })); } catch (e2) { /* abaikan */ }
-    }
-  }, 400);
+  tundaSimpan = setTimeout(tulisSimpan, 400);
 }
+// simpan yang masih tertunda saat halaman ditutup atau dimuat ulang
+window.addEventListener('pagehide', () => { if (tundaSimpan) { clearTimeout(tundaSimpan); tulisSimpan(); } });
 
 // ---------------------------------------------------------------- formulir
 const form = $('#formulir');
@@ -131,6 +147,35 @@ function medanBarang(m) {
       semua[semua.length - 1].focus();
     });
     wadah.append(tambah);
+  };
+  if (!Array.isArray(S.nilai[m.id])) S.nilai[m.id] = nilaiContoh(m);
+  gambarUlang();
+  kontrol[m.id] = { gambarUlang };
+  return [wadah];
+}
+
+// daftar orang (misalnya pegawai yang ditugaskan): tiap orang satu kartu berisi beberapa isian
+function medanKartu(m) {
+  const wadah = el('div', { class: 'kartu-daftar', id: 'm-' + m.id });
+  const gambarUlang = (fokus) => {
+    wadah.replaceChildren();
+    const daftar = S.nilai[m.id];
+    daftar.forEach((r, i) => {
+      const nama = m.label + ' ' + (i + 1);
+      const hapus = el('button', { type: 'button', class: 'tombol-ikon', 'aria-label': 'Hapus ' + nama.toLowerCase(), title: 'Hapus' }, '×');
+      hapus.addEventListener('click', () => { daftar.splice(i, 1); if (!daftar.length) daftar.push(kartuKosong(m)); ubah(m.id, daftar); gambarUlang(); });
+      const isian = m.kolom.map(([k, label]) => {
+        const x = el('input', { type: 'text', autocomplete: 'off', 'data-k': k, inputmode: k === 'nip' ? 'numeric' : null });
+        x.value = r[k] || '';
+        x.addEventListener('input', () => { r[k] = x.value; ubah(m.id, daftar); });
+        return el('label', { class: 'kartu-medan' }, el('span', {}, label), x);
+      });
+      wadah.append(el('div', { class: 'kartu', role: 'group', 'aria-label': nama }, el('div', { class: 'kartu-kepala' }, el('span', {}, nama), hapus), el('div', { class: 'kartu-isi' }, ...isian)));
+    });
+    const tambah = el('button', { type: 'button', class: 'tombol tombol-kecil' }, m.tambah || 'Tambah');
+    tambah.addEventListener('click', () => { daftar.push(kartuKosong(m)); ubah(m.id, daftar); gambarUlang(true); });
+    wadah.append(tambah);
+    if (fokus) { const k = wadah.querySelectorAll('.kartu'); const x = k[k.length - 1] && k[k.length - 1].querySelector('input'); if (x) x.focus(); }
   };
   if (!Array.isArray(S.nilai[m.id])) S.nilai[m.id] = nilaiContoh(m);
   gambarUlang();
@@ -212,11 +257,13 @@ function buatMedan(m) {
     isi = [el('label', { for: id }, m.label), ...medanUang(m), bantuan(m)];
   } else if (m.jenis === 'barang') {
     isi = [el('span', { class: 'label' }, m.label), el('div', { class: 'barang-judul', 'aria-hidden': 'true' }, el('span', {}, 'Nama barang'), el('span', {}, 'Banyak'), el('span', {}, 'Satuan'), el('span', {}, 'Harga')), ...medanBarang(m)];
+  } else if (m.jenis === 'kartu') {
+    isi = [el('span', { class: 'label' }, m.label), ...medanKartu(m), bantuan(m)];
   } else if (m.jenis === 'ttd' || m.jenis === 'logo') {
     isi = [el('span', { class: 'label' }, m.label), ...medanGambar(m, m.jenis), bantuan(m)];
   } else {
     const area = m.jenis === 'area';
-    const x = area ? el('textarea', { id, rows: m.baris || 2 }) : el('input', { id, type: m.jenis === 'tanggal' ? 'date' : 'text', autocomplete: 'off' });
+    const x = area ? el('textarea', { id, rows: m.baris || 2 }) : el('input', { id, type: m.jenis === 'tanggal' ? 'date' : 'text', autocomplete: 'off', inputmode: m.inputmode || null });
     if (m.ph) x.placeholder = m.ph;
     if (m.bantuan) x.setAttribute('aria-describedby', 'b-' + m.id);
     x.value = S.nilai[m.id] == null ? '' : S.nilai[m.id];
@@ -246,7 +293,7 @@ function grupTampilan() {
     el('div', { class: 'dua-kolom' },
       pil('kertas', 'Ukuran kertas', Object.entries(KERTAS).map(([k, v]) => [k, v.nama])),
       pil('huruf', 'Jenis huruf', [['serif', 'Times New Roman'], ['sans', 'Arial']]),
-      pil('ukuran', 'Ukuran huruf', [['11', '11 pt'], ['12', '12 pt'], ['13', '13 pt']]),
+      pil('ukuran', 'Ukuran huruf', [['10', '10 pt'], ['11', '11 pt'], ['12', '12 pt'], ['13', '13 pt']]),
       pil('spasi', 'Jarak baris', [['1', '1'], ['1.15', '1,15'], ['1.5', '1,5']])));
 }
 
@@ -261,6 +308,7 @@ function buatFormulir() {
     for (const m of semuaMedan) {
       if (m.jenis === 'teks' || m.jenis === 'area' || m.jenis === 'uang') { if (m.id !== 'kota') S.nilai[m.id] = ''; }
       else if (m.jenis === 'barang') S.nilai[m.id] = [{ nama: '', qty: '', satuan: '', harga: '' }];
+      else if (m.jenis === 'kartu') S.nilai[m.id] = [kartuKosong(m)];
     }
     simpan(); buatFormulir(); jadwalkan(); status('Isian dikosongkan. Bagian yang belum diisi tampil sebagai titik-titik.');
     const pertama = form.querySelector('input[type=text], textarea');
@@ -427,7 +475,8 @@ function render() {
   wadahPratinjau.innerHTML = res.pages.map((_, i) => `<div class="lembar">${keSVG(res, i, T.nama + ', halaman ' + (i + 1) + ' dari ' + res.pages.length)}</div>`).join('');
   const kertas = KERTAS[opsi.kertas] || KERTAS.A4;
   let info = res.pages.length + ' halaman ' + kertas.nama.split(' (')[0];
-  if (res.pages.length > 1 && !/kuitansi|nota/.test(cfg.templat)) info += '. Agar muat satu halaman, coba huruf 11 pt atau jarak baris 1.';
+  if (res.pages.length > 1 && cfg.templat === 'formulir-cuti') info += '. Agar muat satu halaman, pilih kertas F4 atau persingkat isian.';
+  else if (res.pages.length > 1 && !T.banyakHalaman && !/^(kuitansi|nota)$/.test(cfg.templat)) info += '. Agar muat satu halaman, coba huruf 11 pt atau jarak baris 1.';
   if (dok.meterai) info += '. Jumlahnya di atas Rp5.000.000, jadi kuitansi ini perlu meterai Rp10.000.';
   infoPratinjau.textContent = info;
 }

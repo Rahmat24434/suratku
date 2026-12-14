@@ -2,7 +2,7 @@
 // Dokumen = daftar blok (lihat templat.js). Blok disusun menjadi baris, baris dialirkan ke halaman,
 // lalu halaman digambar sebagai SVG (pratinjau) atau PDF. Satu tata letak dipakai untuk keduanya,
 // jadi PDF yang diunduh sama persis dengan pratinjau. Ukuran dalam poin (1/72 inci), sumbu y dari atas.
-import { METRIK } from './metrik.js?v=2952a5d544';
+import { METRIK } from './metrik.js?v=14f3f0fdbd';
 
 const F = METRIK.fonts;
 const IDX = {};
@@ -20,7 +20,7 @@ const ABU = '#8A929C';
 
 // ---------------------------------------------------------------- teks
 const GANTI = {
-  '\t': ' ', '→': '->', '←': '<-', '≥': '>=', '≤': '<=', '✓': 'v', '✔': 'v', '×': 'x',
+  '\t': ' ', '→': '->', '←': '<-', '≥': '>=', '≤': '<=', '✓': '√', '✔': '√', '☑': '√', '×': 'x',
   '‐': '-', '‑': '-', '‒': '-', '―': '-', '′': "'", '″': '"', '●': '•', '▪': '•',
 };
 export function bersihkan(s) {
@@ -191,6 +191,65 @@ function ukurGambar(im, maksW, maksH) {
   return { w: im.w * k, h: im.h * k };
 }
 
+// ---------------------------------------------------------------- penanda daftar
+const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
+export function penanda(gaya, i) {
+  if (gaya === 'huruf') return String.fromCharCode(97 + (i % 26)) + '.';
+  if (gaya === 'HURUF') return String.fromCharCode(65 + (i % 26)) + '.';
+  if (gaya === 'romawi') return (ROMAWI[i] || String(i + 1)) + '.';
+  if (gaya === 'titik') return '•';
+  if (gaya === 'strip') return '-';
+  return (i + 1) + '.';
+}
+// lebar kolom penanda (gantung) dalam pt
+function lebarGantung(T, gaya, n, mulai, s) {
+  let w = lebar('8.', T.f(), s);
+  for (let i = 0; i < n; i++) w = Math.max(w, lebar(penanda(gaya, i + mulai), T.f(), s));
+  return w + s * 0.55;
+}
+
+// Nilai kv: teks biasa, daftar bernomor {butir: [...]}, atau kv bertingkat {kv: [[label, isi]]}.
+// Hasilnya daftar baris (masing-masing satu row) yang dimulai di x dengan lebar w.
+function nilaiKv(T, v, x, w, s, lh) {
+  if (v && typeof v === 'object' && !Array.isArray(v) && v.butir) {
+    const butir = v.butir.filter((b) => b != null && (typeof b === 'object' || String(b).trim() !== ''));
+    if (!butir.length) return [];
+    if (butir.length === 1 && !v.selaluNomor) return nilaiKv(T, butir[0], x, w, s, lh);
+    const mulai = v.mulai || 0, gant = v.gant ? v.gant * CM : lebarGantung(T, v.gaya, butir.length, mulai, s);
+    return butir.map((it, i) => {
+      const sub = typeof it === 'string' || Array.isArray(it) ? { isi: it, rata: v.rata || 'j' } : it;
+      const g = gabung(nilaiKv(T, sub, x + gant, w - gant, s, lh));
+      g.it.push({ k: 't', x, y: T.base(lh, s), t: penanda(v.gaya, i + mulai), f: T.f(), s, c: HITAM });
+      return { h: Math.max(lh, g.h), it: g.it };
+    });
+  }
+  if (v && typeof v === 'object' && !Array.isArray(v) && v.kv) return [gabung(susunKv(T, v.kv, x, w, s, lh, v.acuan, v.pemisah))];
+  const rata = v && typeof v === 'object' && !Array.isArray(v) ? v.rata : null;
+  const isi = v && typeof v === 'object' && !Array.isArray(v) && 'isi' in v ? v.isi : v;
+  return [gabung(T.paragraf(isi, { x, w, rata: rata || 'l', s, lh }))];
+}
+// baris kv: [label, isi, {inden (cm), tanpaPemisah}]; acuan boleh berisi teks label atau baris kv
+export function lebarLabelKv(daftar, ukur) {
+  return Math.max(...daftar.map((x) => { const [k, , o] = Array.isArray(x) ? x : [x]; return ukur(String(k || '')) + (o && o.inden ? o.inden * CM : 0); }));
+}
+function susunKv(T, baris, x0, wTotal, s, lh, acuan, pemisah = ':') {
+  const f = T.f();
+  const lw = lebarLabelKv(acuan || baris, (k) => lebar(bersihkan(k), f, s)) + s * 0.6;
+  const tw = pemisah ? lebar(pemisah, f, s) + s * 0.45 : 0;
+  const xv = x0 + lw + tw, vw = x0 + wTotal - xv;
+  const rows = [];
+  baris.forEach(([k, v, o = {}]) => {
+    const base = T.base(lh, s);
+    const label = [{ k: 't', x: x0 + (o.inden ? o.inden * CM : 0), y: base, t: bersihkan(k), f, s, c: HITAM }];
+    if (pemisah && !o.tanpaPemisah) label.push({ k: 't', x: x0 + lw, y: base, t: pemisah, f, s, c: HITAM });
+    const bagian = nilaiKv(T, v, xv, vw, s, lh);
+    if (!bagian.length) bagian.push({ h: lh, it: [] });
+    bagian[0] = { h: Math.max(lh, bagian[0].h), it: label.concat(bagian[0].it) };
+    rows.push(...bagian);
+  });
+  return rows;
+}
+
 const PENYUSUN = {
   jarak(T, b) { return [{ h: T.lh * (b.h == null ? 1 : b.h), it: [], gap: true }]; },
 
@@ -203,32 +262,32 @@ const PENYUSUN = {
   },
 
   kv(T, b) {
+    if (!b.baris.length) return [];
+    const s = b.s ? T.s + b.s : T.s, lh = s * 1.15 * T.spasi;
     const x0 = T.L + (b.kiri || 0) * CM;
-    const lw = Math.max(...(b.acuan || b.baris.map(([k]) => k)).map((k) => lebar(bersihkan(k), T.f(), T.s))) + T.s * 0.6;
-    const tw = lebar(':', T.f(), T.s) + T.s * 0.45;
-    const vw = T.R - x0 - lw - tw;
-    return b.baris.map(([k, v]) => {
-      const it = [];
-      const base = T.base(T.lh, T.s);
-      it.push({ k: 't', x: x0, y: base, t: bersihkan(k), f: T.f(), s: T.s, c: HITAM });
-      it.push({ k: 't', x: x0 + lw, y: base, t: ':', f: T.f(), s: T.s, c: HITAM });
-      const rows = T.paragraf(v, { x: x0 + lw + tw, w: vw, rata: 'l' });
-      const g = gabung(rows);
-      return { h: Math.max(T.lh, g.h), it: it.concat(g.it), kw: b.kw };
-    });
+    const rows = susunKv(T, b.baris, x0, T.R - x0, s, lh, b.acuan, b.pemisah == null ? ':' : b.pemisah);
+    if (b.kw) rows.forEach((r) => { r.kw = true; });
+    return rows;
   },
 
   daftar(T, b) {
-    const x0 = T.L + (b.kiri || 0) * CM;
-    const tanda = (i) => (b.gaya === 'huruf' ? String.fromCharCode(97 + (i % 26)) + '.' : b.gaya === 'titik' ? '•' : (i + 1) + '.');
-    const gant = Math.max(lebar(tanda(Math.max(0, b.butir.length - 1)), T.f(), T.s), lebar('8.', T.f(), T.s)) + T.s * 0.55;
+    const s = b.s ? T.s + b.s : T.s, lh = s * 1.15 * T.spasi;
+    const x0 = T.L + (b.kiri || 0) * CM, mulai = b.mulai || 0;
+    const gant = b.gant ? b.gant * CM : lebarGantung(T, b.gaya, b.butir.length, mulai, s);
     const rows = [];
     b.butir.forEach((isi, i) => {
-      const rs = T.paragraf(isi, { x: x0 + gant, w: T.R - x0 - gant, rata: b.rata || 'j' });
-      if (rs.length) rs[0].it.push({ k: 't', x: x0, y: T.base(T.lh, T.s), t: tanda(i), f: T.f(), s: T.s, c: HITAM });
+      const rs = T.paragraf(isi, { x: x0 + gant, w: T.R - x0 - gant, rata: b.rata || 'j', s, lh });
+      if (rs.length) rs[0].it.push({ k: 't', x: x0, y: T.base(lh, s), t: penanda(b.gaya, i + mulai), f: T.f(), s, c: HITAM });
+      if (rs.length > 1) rs[0].kw = true;
       rows.push(...rs);
     });
+    if (b.kw && rows.length) rows[rows.length - 1].kw = true;
     return rows;
+  },
+
+  garis(T, b) {
+    const h = T.lh * (b.h == null ? 0.6 : b.h), y = h / 2;
+    return [{ h, it: [{ k: 'l', x1: T.L, y1: y, x2: T.R, y2: y, lw: b.tebal || 0.8, c: HITAM }] }];
   },
 
   kop(T, b) {
@@ -288,15 +347,21 @@ const PENYUSUN = {
       lebarKol = T.CW / kol.length;
       xs = kol.map((_, i) => T.L + i * lebarKol);
     }
-    const ruang = Math.max(58, T.lh * 3.6);
+    const ruang = T.ruangTtd || Math.max(58, T.lh * 3.6);
     const it = [];
     let tinggi = 0;
-    // baris "atas" disamakan tingginya antarkolom supaya tanda tangan sejajar
-    const nAtas = Math.max(...kol.map((k) => (k.atas || []).length));
+    // baris "atas" (termasuk yang terlipat) diratakan ke bawah supaya ruang tanda tangan sejajar antarkolom
+    const atasG = kol.map((k, ci) => {
+      let y = 0;
+      const isi = [];
+      (k.atas || []).forEach((t) => { const g = gabung(T.paragraf(t, { x: xs[ci], w: lebarKol, rata: k.rata || 'c' }), y); isi.push(...g.it); y += g.h; });
+      return { h: y, it: isi };
+    });
+    const tinggiAtas = Math.max(0, ...atasG.map((g) => g.h));
     kol.forEach((k, ci) => {
       const x = xs[ci], w = lebarKol, rata = k.rata || 'c';
-      let y = (nAtas - (k.atas || []).length) * T.lh;
-      (k.atas || []).forEach((t) => { const g = gabung(T.paragraf(t, { x, w, rata }), y); it.push(...g.it); y += g.h; });
+      atasG[ci].it.forEach((z) => it.push(geser(z, tinggiAtas - atasG[ci].h)));
+      let y = tinggiAtas;
       const yTtd = y;
       if (k.meterai) {
         const mw = 1.9 * CM, mh = 1.45 * CM, mx = x + w / 2 - mw - 4, my = yTtd + (ruang - mh) / 2;
@@ -339,13 +404,18 @@ const PENYUSUN = {
         isi.push(sel(cells[0], T.L, wa, 'r', true));
         isi.push(sel(cells[1], xKol[n - 1], lebarKol[n - 1], b.kolom[n - 1].rata, true));
       } else {
-        cells.forEach((c, i) => isi.push(sel(c, xKol[i], lebarKol[i], opsi.judul ? 'c' : b.kolom[i].rata, opsi.judul)));
+        cells.forEach((c, i) => {
+          const k = b.kolom[i];
+          // kolom tanda tangan berselang-seling: baris genap digeser ke tengah sel
+          const geserX = !opsi.judul && k.zigzag && opsi.urut % 2 === 1 ? lebarKol[i] * 0.48 : 0;
+          isi.push(sel(c, xKol[i] + geserX, lebarKol[i] - geserX, opsi.judul ? 'c' : k.rata, opsi.judul));
+        });
       }
       isi.forEach((g) => { h = Math.max(h, g.h + 2 * padY); });
-      h = Math.max(h, lh + 2 * padY);
+      h = Math.max(h, lh + 2 * padY, opsi.judul || opsi.bentang ? 0 : (b.tinggi || 0) * CM);
       const it = [];
       if (opsi.judul) it.push({ k: 'r', x: T.L, y: 0, w: T.CW, h, fill: '#E6E8EB' });
-      isi.forEach((g) => it.push(...g.it));
+      isi.forEach((g) => { const dy = b.tengah && !opsi.judul ? Math.max(0, (h - g.h) / 2 - padY) : 0; g.it.forEach((z) => it.push(dy ? geser(z, dy) : z)); });
       // garis sel
       it.push({ k: 'l', x1: T.L, y1: h, x2: T.R, y2: h, ...garis });
       it.push({ k: 'l', x1: T.L, y1: 0, x2: T.L, y2: h, ...garis });
@@ -359,9 +429,58 @@ const PENYUSUN = {
     kepala.it.push({ k: 'l', x1: T.L, y1: 0, x2: T.R, y2: 0, ...garis });
     kepala.kw = true;
     rows.push(kepala);
-    b.baris.forEach((r) => rows.push(barisRow(r)));
+    b.baris.forEach((r, i) => {
+      const row = barisRow(r, { urut: i });
+      if (b.ulangJudul) { row.kepala = kepala; row.it.push({ k: 'l', x1: T.L, y1: 0, x2: T.R, y2: 0, ...garis }); }
+      rows.push(row);
+    });
     (b.kaki || []).forEach((r) => rows.push(barisRow(r, { bentang: true })));
     return rows;
+  },
+
+  // Kisi formulir: tiap baris punya sel sendiri dengan lebar persen. Sel: {w, isi, b, rata, latar, centang, ttd, vm: 'mulai'|'lanjut'}.
+  kisi(T, b) {
+    const s = b.s ? T.s + b.s : T.s, lh = s * 1.15 * Math.min(T.spasi, 1.05), pad = 3.5, padY = b.padY == null ? 2.2 : b.padY;
+    const x0 = T.L + (b.kiri || 0) * CM, W = T.R - x0;
+    const garis = { c: HITAM, lw: 0.6 };
+    return b.baris.map((r) => {
+      const tot = r.sel.reduce((a, c) => a + (c.w || 0), 0) || 100;
+      let x = x0;
+      const sel = r.sel.map((c) => { const w = ((c.w || 0) / tot) * W; const o = { ...c, x, w }; x += w; return o; });
+      const isi = sel.map((c) => {
+        if (c.vm === 'lanjut') return { h: 0, it: [] };
+        if (c.ttd) {
+          const sub = Object.assign(Object.create(T), { L: c.x + pad, R: c.x + c.w - pad, CW: c.w - 2 * pad, s, lh, ruangTtd: b.ruangTtd || Math.max(40, lh * 3.2) });
+          const t = PENYUSUN.ttd(sub, { kolom: [c.ttd], posisi: 'penuh' })[0];
+          return { h: t.h + 2 * padY, it: t.it.map((z) => geser(z, padY)) };
+        }
+        if (c.centang) {
+          const sc = s * 1.15, tw = lebar('√', T.f(true), sc);
+          return { h: lh + 2 * padY, it: [{ k: 't', x: c.x + (c.w - tw) / 2, y: padY + T.base(lh, s), t: '√', f: T.f(true), s: sc, c: HITAM }], tengah: true };
+        }
+        const runs = keRun(c.isi).map((q) => (c.b ? { ...q, b: true } : q));
+        const g = gabung(T.paragraf(runs, { x: c.x + pad, w: c.w - 2 * pad, rata: c.rata || 'l', s, lh }), padY);
+        return { h: g.h + 2 * padY, it: g.it, tengah: c.tengah };
+      });
+      const h = Math.max(lh + 2 * padY, ...isi.map((g) => g.h), (r.tinggi || 0) * CM);
+      const it = [];
+      sel.forEach((c) => { if (c.latar) it.push({ k: 'r', x: c.x, y: 0, w: c.w, h, fill: c.latar }); });
+      isi.forEach((g) => { const dy = g.tengah ? (h - g.h) / 2 : 0; g.it.forEach((z) => it.push(geser(z, dy))); });
+      sel.forEach((c) => {
+        if (c.vm !== 'lanjut') it.push({ k: 'l', x1: c.x, y1: 0, x2: c.x + c.w, y2: 0, ...garis });
+        if (c.vm !== 'mulai') it.push({ k: 'l', x1: c.x, y1: h, x2: c.x + c.w, y2: h, ...garis });
+        it.push({ k: 'l', x1: c.x, y1: 0, x2: c.x, y2: h, ...garis });
+        it.push({ k: 'l', x1: c.x + c.w, y1: 0, x2: c.x + c.w, y2: h, ...garis });
+      });
+      return { h, it, kw: r.kw || sel.some((c) => c.vm === 'mulai') };
+    });
+  },
+
+  // grup: beberapa blok disatukan supaya tidak terpisah halaman (misalnya tempat, tanggal, dan tanda tangan)
+  grup(T, b) {
+    const rows = [];
+    for (const c of b.blok) { if (c && PENYUSUN[c.j]) rows.push(...PENYUSUN[c.j](T, c)); }
+    return rows.length ? [gabung(rows)] : [];
   },
 
   potong(T) {
@@ -454,7 +573,11 @@ export function tataLetak(dok, opsi) {
       while (j < rows.length && rows[j].gap) j++;
       if (j < rows.length) perlu += rows[j].h;
     }
-    if (y + perlu > T.bawah + 0.01 && y > T.atas + 0.5) baru();
+    if (y + perlu > T.bawah + 0.01 && y > T.atas + 0.5) {
+      baru();
+      // judul tabel diulang di halaman baru
+      if (r.kepala) { for (const x of r.kepala.it) page.it.push(geser(x, y)); y += r.kepala.h; }
+    }
     for (const x of r.it) page.it.push(geser(x, y));
     y += r.h;
   }
@@ -613,15 +736,44 @@ export async function kePDF(res, muatFont) {
 }
 
 // ---------------------------------------------------------------- teks polos (salin / WhatsApp)
+function nilaiTeks(v) {
+  if (v && typeof v === 'object' && !Array.isArray(v) && v.butir) {
+    const butir = v.butir.filter((x) => x != null && (typeof x === 'object' || String(x).trim() !== ''));
+    if (butir.length === 1 && !v.selaluNomor) return nilaiTeks(butir[0]);
+    const out = [];
+    butir.forEach((x, i) => {
+      const sub = nilaiTeks(x);
+      out.push(penanda(v.gaya, i + (v.mulai || 0)) + ' ' + (sub[0] || ''));
+      sub.slice(1).forEach((y) => out.push('   ' + y));
+    });
+    return out;
+  }
+  if (v && typeof v === 'object' && !Array.isArray(v) && v.kv) return v.kv.map(([k, x]) => k + ': ' + nilaiTeks(x).join(' '));
+  const isi = v && typeof v === 'object' && !Array.isArray(v) && 'isi' in v ? v.isi : v;
+  return [teksRun(isi).replace(/\n/g, ', ')];
+}
+
 export function keTeks(dok) {
   const o = [];
   const tambah = (s) => o.push(s);
-  for (const b of dok.blok) {
+  const rata = (daftar) => daftar.flatMap((b) => (b && b.j === 'grup' ? rata(b.blok) : [b]));
+  for (const b of rata(dok.blok)) {
     if (!b) continue;
     if (b.j === 'jarak') { if (o.length && o[o.length - 1] !== '') tambah(''); continue; }
     if (b.j === 'p') tambah(teksRun(b.isi));
-    else if (b.j === 'kv') b.baris.forEach(([k, v]) => tambah(k + ': ' + teksRun(v).replace(/\n/g, ', ')));
-    else if (b.j === 'daftar') b.butir.forEach((x, i) => tambah((b.gaya === 'huruf' ? String.fromCharCode(97 + i) + '.' : b.gaya === 'titik' ? '-' : i + 1 + '.') + ' ' + teksRun(x)));
+    else if (b.j === 'kv') {
+      const pem = b.pemisah == null ? ':' : b.pemisah;
+      b.baris.forEach(([k, v]) => {
+        const baris = nilaiTeks(v);
+        tambah(k + (pem ? (pem === ':' ? ': ' : ' ' + pem + ' ') : ' ') + (baris[0] || ''));
+        baris.slice(1).forEach((x) => tambah('   ' + x));
+      });
+    } else if (b.j === 'daftar') b.butir.forEach((x, i) => tambah((b.gaya === 'titik' ? '-' : penanda(b.gaya, i + (b.mulai || 0))) + ' ' + teksRun(x)));
+    else if (b.j === 'garis') tambah('');
+    else if (b.j === 'kisi') b.baris.forEach((r) => {
+      const sel = r.sel.filter((c) => c.vm !== 'lanjut').map((c) => (c.centang ? 'v' : c.ttd ? [...(c.ttd.atas || []), c.ttd.nama || '', ...(c.ttd.bawah || [])].filter(Boolean).join(' / ') : teksRun(c.isi).replace(/\n/g, ' '))).filter((t) => t.trim());
+      if (sel.length) tambah(sel.join(' | '));
+    });
     else if (b.j === 'kop') { b.baris.forEach((r) => r.t && tambah(r.t)); tambah(''); }
     else if (b.j === 'kepala') { if (b.kanan) tambah(b.kanan); b.baris.forEach(([k, v]) => tambah(k + ': ' + teksRun(v))); }
     else if (b.j === 'ttd') {

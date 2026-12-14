@@ -9,7 +9,7 @@ from fontTools import subset
 AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = '/usr/share/fonts/truetype/liberation/'
 RANGES = [(0x20, 0x7E), (0xA0, 0xFF), (0x100, 0x17F), (0x2013, 0x2014), (0x2018, 0x201A), (0x201C, 0x201E),
-          (0x2022, 0x2022), (0x2026, 0x2026), (0x20AC, 0x20AC), (0x2212, 0x2212)]
+          (0x2022, 0x2022), (0x2026, 0x2026), (0x20AC, 0x20AC), (0x2212, 0x2212), (0x221A, 0x221A)]
 WANT = [c for a, b in RANGES for c in range(a, b + 1)]
 FONTS = {  # id: (berkas, keluarga CSS, tebal, gaya, nama PostScript, serif?)
     'sr': ('LiberationSerif-Regular.ttf', 'Suratku Serif', 400, 'normal', 'SuratkuSerif-Regular', True),
