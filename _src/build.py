@@ -12,8 +12,8 @@ SAWERIA = "https://saweria.co/raditsalju"
 HARI_INI = datetime.date.today().isoformat()
 
 SAUDARA = [
-    ("https://rahmat24434.github.io/pangkatku/", "Pangkatku", "Angka kredit, kenaikan pangkat, dan pensiun PNS"),
-    ("https://rahmat24434.github.io/bendaharaku/", "Bendaharaku", "Hitung pajak belanja dan honorarium"),
+    ("https://rahmat24434.github.io/pangkatku/", "Pangkatku", "Angka kredit, SKP, rencana aksi, dan latihan uji kompetensi"),
+    ("https://rahmat24434.github.io/bendaharaku/", "Bendaharaku", "Pajak belanja, honorarium, dan perjalanan dinas"),
     ("https://rahmat24434.github.io/cvku/", "CVku", "Buat CV ATS dan surat lamaran kerja"),
     ("https://rahmat24434.github.io/pasfotoku/", "PasFotoku", "Ganti latar pas foto merah atau biru"),
     ("https://rahmat24434.github.io/alatku/", "Alatku", "Kompres PDF dan foto, ubah ukuran gambar"),
