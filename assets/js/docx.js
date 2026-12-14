@@ -1,6 +1,6 @@
 // Penulis berkas Word (.docx) Suratku. Membaca daftar blok yang sama dengan mesin.js,
 // jadi isi berkas Word sama dengan pratinjau dan PDF. Hasilnya bisa disunting di Word, WPS, atau Google Dokumen.
-import { keRun, lebar, bersihkan, dataUrlKeByte, penanda, lebarLabelKv, KERTAS, CM } from './mesin.js?v=ddd965780d';
+import { keRun, lebar, bersihkan, dataUrlKeByte, penanda, lebarLabelKv, KERTAS, CM } from './mesin.js?v=cc5e15d029';
 
 const TW = (pt) => Math.round(pt * 20); // twip
 const EMU = (pt) => Math.round(pt * 12700);
@@ -181,6 +181,7 @@ class Penulis {
       tabs: `<w:tab w:val="left" w:pos="${TW(kiri + gant)}"/>`, ind: `w:left="${TW(kiri + gant)}" w:hanging="${TW(gant)}"`, jc: JC[b.rata || 'j'], keepNext: b.kw,
     })).join('');
   }
+  putus() { return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; }
   garis(b) {
     const h = this.lh * (b.h == null ? 0.6 : b.h);
     return par('', { bdr: `<w:bottom w:val="single" w:sz="${Math.round((b.tebal || 0.8) * 8)}" w:space="1" w:color="000000"/>`, spacing: tinggiTepat(h / 2) }) + par('', { spacing: tinggiTepat(h / 2) });
@@ -245,7 +246,8 @@ class Penulis {
   tabel(b) {
     const s = b.s ? this.s + b.s : this.s;
     const tot = b.kolom.reduce((a, k) => a + k.lebar, 0);
-    const lw = b.kolom.map((k) => (k.lebar / tot) * this.CW);
+    const kiri = (b.kiri || 0) * CM;
+    const lw = b.kolom.map((k) => (k.lebar / tot) * (this.CW - kiri));
     const pp = (isi, rata, tebal, ind) => par(runs(isi, { sz: s, b: tebal }), { jc: JC[rata || 'l'], ind, spacing: '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' });
     const baris = [{ judul: true, sel: b.kolom.map((k) => ({ xml: pp(k.judul, 'c', true), shd: 'E6E8EB', vAlign: 'center' })) }];
     b.baris.forEach((r, ri) => baris.push({
@@ -253,7 +255,7 @@ class Penulis {
       sel: r.map((c, i) => ({ xml: pp(c, b.kolom[i].rata, false, b.kolom[i].zigzag && ri % 2 === 1 ? `w:left="${TW(lw[i] * 0.48)}"` : ''), vAlign: b.tinggi ? 'center' : undefined })),
     }));
     (b.kaki || []).forEach((r) => baris.push({ sel: [{ xml: pp(r[0], 'r', true), span: lw.length - 1 }, { xml: pp(r[1], b.kolom[lw.length - 1].rata, true) }] }));
-    return tabel(lw, baris, { garis: garisSemua(6), mar: [2.5, 4, 2.5, 4] });
+    return tabel(lw, baris, { garis: garisSemua(6), mar: [2.5, 4, 2.5, 4], ind: kiri || undefined });
   }
   kisi(b) {
     const s = b.s ? this.s + b.s : this.s, sz = s === this.s ? {} : { sz: s };

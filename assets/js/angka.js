@@ -55,6 +55,15 @@ export function bacaUang(teks) {
   return Number.isFinite(v) ? Math.round(v * 100) / 100 : null;
 }
 
+// Volume RAB: "40", "40 orang x 2 hari", "2 x 4 x 1,5" -> hasil kali semua angka. Null bila tidak ada angka.
+export function bacaVolume(teks) {
+  const angka = String(teks == null ? '' : teks).match(/\d+(?:[.,]\d+)*/g);
+  if (!angka) return null;
+  let hasil = 1;
+  for (const a of angka) { const n = bacaUang(a); if (n == null) return null; hasil *= n; }
+  return Math.round(hasil * 1e6) / 1e6;
+}
+
 export function ribuan(n) {
   const v = Math.floor(Math.abs(n));
   return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');

@@ -1,8 +1,8 @@
 // Templat Suratku: isian formulir, contoh isi, dan susunan surat (daftar blok untuk mesin.js dan docx.js).
 import {
-  tanggal, hariTanggal, rentangTanggal, jumlahHari, angkaKurung, terbilangRupiah, rupiah, ribuan, bacaUang,
-} from './angka.js?v=e39c6fe309';
-import { hariKerja, selisihBulan } from './libur.js?v=c90dafc098';
+  tanggal, hariTanggal, rentangTanggal, jumlahHari, angkaKurung, terbilangRupiah, rupiah, ribuan, bacaUang, bacaVolume,
+} from './angka.js?v=43d891d081';
+import { hariKerja, selisihBulan } from './libur.js?v=cedcd7e241';
 
 // ---------------------------------------------------------------- pembantu isian
 const teks = (id, label, contoh = '', o = {}) => ({ id, label, jenis: 'teks', contoh, ...o });
@@ -235,6 +235,83 @@ export function masaKerjaNip(nomor, iso) {
   const total = (t - th) * 12 + (b - bl);
   if (total < 0) return '';
   return Math.floor(total / 12) + ' tahun ' + (total % 12) + ' bulan';
+}
+
+
+// ---------------------------------------------------------------- KAK dan RAB
+const CONTOH_RAB = [
+  { nama: 'Belanja makanan dan minuman rapat', qty: '', satuan: '', harga: '' },
+  { nama: 'Makan siang peserta', qty: '40 orang x 2 hari', satuan: 'OK', harga: '40000' },
+  { nama: 'Kudapan peserta', qty: '40 orang x 2 hari x 2 kali', satuan: 'OK', harga: '20000' },
+  { nama: 'Honorarium narasumber', qty: '', satuan: '', harga: '' },
+  { nama: 'Narasumber dari instansi pusat', qty: '2 orang x 4 jam', satuan: 'OJ', harga: '900000' },
+  { nama: 'Belanja alat tulis kantor', qty: '', satuan: '', harga: '' },
+  { nama: 'Map, buku, dan pena peserta', qty: '40', satuan: 'paket', harga: '25000' },
+  { nama: 'Belanja penggandaan', qty: '', satuan: '', harga: '' },
+  { nama: 'Penggandaan modul', qty: '40', satuan: 'eksemplar', harga: '30000' },
+];
+const BANTU_RAB = 'Baris tanpa volume dan harga menjadi judul kelompok, misalnya nama belanja atau kode rekening; jumlah kelompok dihitung otomatis. Volume boleh ditulis seperti 40 orang x 2 hari.';
+const medanRAB = (id = 'rab') => ({
+  id, jenis: 'barang', label: 'Rincian anggaran biaya', volume: true, contoh: CONTOH_RAB, bantuan: BANTU_RAB,
+  labelKolom: { nama: 'Uraian', qty: 'Volume', satuan: 'Satuan', harga: 'Harga satuan', tambah: 'Tambah baris', baris: 'baris' },
+});
+const ROMAWI_KECIL = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
+// Susun baris tabel RAB: baris tanpa volume dan harga = judul kelompok (A, B, ...), jumlahnya di kolom terakhir.
+function susunRAB(daftar) {
+  const rows = (daftar || []).filter((r) => ada(r.nama) || ada(r.qty) || ada(r.harga));
+  const out = [];
+  let total = 0, nomor = 0, nKel = 0, kel = null;
+  for (const r of rows) {
+    const q = bacaVolume(r.qty), h = bacaUang(r.harga);
+    const judul = ada(r.nama) && !ada(r.qty) && !ada(r.harga);
+    if (judul) {
+      kel = { sel: [[{ t: ROMAWI_KECIL[nKel % 26], b: true }], [{ t: String(r.nama).trim(), b: true }], '', '', '', ''], jumlah: 0 };
+      nKel++; nomor = 0; out.push(kel);
+      continue;
+    }
+    const j = q != null && h != null ? Math.round(q * h * 100) / 100 : null;
+    if (j != null) { total += j; if (kel) kel.jumlah += j; }
+    nomor++;
+    out.push({ sel: [String(nomor), String(r.nama || '').trim(), String(r.qty || '').trim(), String(r.satuan || '').trim(), h != null ? uangPolos(h) : '', j != null ? uangPolos(j) : ''] });
+  }
+  const baris = out.map((x) => { if (x.jumlah != null) x.sel[5] = [{ t: uangPolos(x.jumlah), b: true }]; return x.sel; });
+  return { baris, total: Math.round(total * 100) / 100, adaKelompok: nKel > 0 };
+}
+const KOLOM_RAB = [{ judul: 'No.', lebar: 6, rata: 'c' }, { judul: 'Uraian', lebar: 33, rata: 'l' }, { judul: 'Volume', lebar: 16, rata: 'c' }, { judul: 'Satuan', lebar: 12, rata: 'c' },
+  { judul: 'Harga satuan (Rp)', lebar: 15, rata: 'r' }, { judul: 'Jumlah (Rp)', lebar: 18, rata: 'r' }];
+const tabelRAB = (r) => ({ j: 'tabel', kolom: KOLOM_RAB, baris: r.baris.length ? r.baris : [['', '', '', '', '', '']], kaki: [['JUMLAH', uangPolos(r.total)]], ulangJudul: true, s: -1 });
+const kalimatBiaya = (total, sumberDana) => total > 0
+  ? `Biaya yang diperlukan sebesar ${rupiah(total)} (${terbilangRupiah(total, 'kalimat').toLowerCase()})${ada(sumberDana) ? ' yang dibebankan pada ' + String(sumberDana).trim().replace(/\.$/, '') : ''}`
+  : 'Biaya yang diperlukan ' + TITIK;
+// Tahapan: satu baris satu tahap; "Tahap | Waktu" menjadi tabel dua kolom.
+function blokTahapan(teksTahap, kiri) {
+  const baris = String(teksTahap || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.replace(/^(\d+[.)]|[-*•])\s*/, ''));
+  if (!baris.length) return [P(TITIK, { kiri })];
+  if (baris.some((l) => l.includes('|') || l.includes('\t'))) {
+    const tb = baris.map((l, i) => { const [a, ...b] = l.split(/\s*[|\t]\s*/); return [String(i + 1), a || '', b.join(' ') || '']; });
+    return [{ j: 'tabel', kolom: [{ judul: 'No.', lebar: 8, rata: 'c' }, { judul: 'Tahapan', lebar: 60, rata: 'l' }, { judul: 'Waktu', lebar: 32, rata: 'l' }], baris: tb, s: -1, kiri }];
+  }
+  return [{ j: 'daftar', gaya: 'angka', butir: baris, kiri, gant: MASUK }];
+}
+const grupPenandaKAK = (c) => ({
+  judul: c.judul,
+  medan: [
+    area('pa_jabatan', 'Jabatan yang mengetahui', c.paJabatan, { baris: 2, bantuan: 'Misalnya Kepala Dinas selaku Pengguna Anggaran. Kosongkan bila tidak perlu kolom ini.' }),
+    teks('pa_nama', 'Nama', c.paNama, { tampil: (v) => ada(v.pa_jabatan) }),
+    teks('pa_pangkat', 'Pangkat/golongan (opsional)', c.paPangkat, { tampil: (v) => ada(v.pa_jabatan) }),
+    teks('pa_nip', 'NIP (opsional)', '', { tampil: (v) => ada(v.pa_jabatan) }),
+    area('pptk_jabatan', 'Jabatan penyusun', c.pptkJabatan, { baris: 2 }),
+    teks('pptk_nama', 'Nama penyusun', c.pptkNama),
+    teks('pptk_pangkat', 'Pangkat/golongan (opsional)', c.pptkPangkat),
+    teks('pptk_nip', 'NIP (opsional)', ''),
+    { id: 'ttd', jenis: 'ttd', label: 'Tanda tangan penyusun (opsional)' },
+  ],
+});
+function ttdKAK(v, g) {
+  const kanan = { atas: [tempatTanggal(v), ...barisJabatan(v.pptk_jabatan, '..............................,')], nama: v.pptk_nama, garis: true, bawah: [v.pptk_pangkat, nip(v.pptk_nip)], gambar: g.ttd || null };
+  if (!ada(v.pa_jabatan)) return { j: 'ttd', kolom: [kanan] };
+  const kiri = { atas: ['Mengetahui/Menyetujui,', ...barisJabatan(v.pa_jabatan)], nama: v.pa_nama, garis: true, bawah: [v.pa_pangkat, nip(v.pa_nip)] };
+  return { j: 'ttd', kolom: [kiri, kanan], posisi: 'tengah' };
 }
 
 // ---------------------------------------------------------------- templat
@@ -841,6 +918,138 @@ export const TEMPLAT = {
         .forEach(([id, judul], i) => { blok.push(subJudul('romawi', i, judul, 0), ...isiAtau(v[id], MASUK), J(0.6)); });
       blok.push(J(0.4), { j: 'ttd', kolom: [kolomPejabat(v, g)] });
       return { judul: 'Telaahan staf' + (ada(v.hal) ? ' - ' + tanpaTitik(v.hal) : ''), blok };
+    },
+  },
+
+  kak: {
+    nama: 'Kerangka acuan kerja (KAK)',
+    banyakHalaman: true,
+    margin: MARGIN_DINAS, marginTanpaKop: MARGIN_DINAS_POLOS, tampilan: TAMPILAN_DINAS,
+    kelompok: [
+      grupKopDinas(false),
+      {
+        judul: 'Judul dan identitas kegiatan',
+        medan: [
+          pilih('judul', 'Judul dokumen', [['KERANGKA ACUAN KERJA (KAK)', 'Kerangka Acuan Kerja (KAK)'], ['KERANGKA ACUAN KERJA', 'Kerangka Acuan Kerja'], ['TERM OF REFERENCE (TOR)', 'Term of Reference (TOR)']], 'KERANGKA ACUAN KERJA (KAK)'),
+          teks('nama_keg', 'Nama kegiatan di bawah judul', 'Bimbingan Teknis Keamanan Informasi bagi Pengelola Aplikasi'),
+          teks('tahun', 'Tahun anggaran', '2027'),
+          teks('unit', 'Perangkat daerah atau unit kerja', 'Dinas Komunikasi dan Informatika Kabupaten Sukamaju'),
+          teks('program', 'Program', 'Program Penyelenggaraan Persandian untuk Pengamanan Informasi', { bantuan: 'Salin nomenklatur program, kegiatan, dan sub kegiatan dari DPA atau SIPD. Kosongkan baris yang tidak perlu.' }),
+          teks('kegiatan', 'Kegiatan', 'Penyelenggaraan Persandian untuk Pengamanan Informasi Pemerintah Daerah Kabupaten/Kota'),
+          teks('subkeg', 'Sub kegiatan', 'Pelaksanaan Keamanan Informasi Pemerintahan Daerah Kabupaten/Kota Berbasis Elektronik dan Nonelektronik'),
+          teks('keluaran', 'Keluaran (output)', 'Pengelola aplikasi perangkat daerah yang mengikuti bimbingan teknis keamanan informasi'),
+          teks('indikator', 'Indikator keluaran', 'Jumlah pengelola aplikasi yang mengikuti bimbingan teknis'),
+          teks('target', 'Target atau volume keluaran', '40 orang'),
+          teks('lokasi', 'Lokasi', 'Aula Dinas Komunikasi dan Informatika Kabupaten Sukamaju'),
+          teks('sumber', 'Sumber dana', 'APBD Kabupaten Sukamaju Tahun Anggaran 2027'),
+          uang('pagu', 'Pagu anggaran (opsional)', '', { bantuan: 'Kosongkan untuk memakai jumlah rincian anggaran biaya.' }),
+        ],
+      },
+      {
+        judul: 'A. Latar belakang',
+        medan: [
+          area('dasar', '1. Dasar hukum (satu baris satu dasar)', 'Undang-Undang Nomor 23 Tahun 2014 tentang Pemerintahan Daerah;\nPeraturan Pemerintah Nomor 12 Tahun 2019 tentang Pengelolaan Keuangan Daerah;\nPeraturan Badan Siber dan Sandi Negara Nomor 10 Tahun 2019 tentang Pelaksanaan Persandian untuk Pengamanan Informasi di Pemerintah Daerah;\nPeraturan Daerah Kabupaten Sukamaju tentang Anggaran Pendapatan dan Belanja Daerah Tahun Anggaran 2027.', { baris: 5 }),
+          area('gambaran', '2. Gambaran umum', 'Jumlah aplikasi yang dikelola perangkat daerah terus bertambah, sementara sebagian pengelolanya belum memahami pengamanan dasar seperti pengelolaan akun, pembaruan sistem, dan pencadangan data. Bimbingan teknis diperlukan agar setiap perangkat daerah mampu menerapkan pengamanan dasar pada aplikasi yang dikelolanya.', { baris: 4, bantuan: BANTU_ISI }),
+        ],
+      },
+      {
+        judul: 'Isi kerangka acuan',
+        medan: [
+          area('maksud', 'Maksud dan tujuan (opsional)', 'Maksud kegiatan ini adalah meningkatkan pemahaman pengelola aplikasi tentang keamanan informasi. Tujuannya agar setiap perangkat daerah mampu menerapkan pengamanan dasar pada aplikasi yang dikelolanya.', { baris: 3 }),
+          area('penerima', 'Penerima manfaat', 'Pengelola aplikasi dan administrator jaringan dari 20 perangkat daerah di lingkungan Pemerintah Kabupaten Sukamaju.', { baris: 2 }),
+          area('metode', 'Metode pelaksanaan', 'Kegiatan dilaksanakan secara swakelola oleh Dinas Komunikasi dan Informatika dengan menghadirkan narasumber dari instansi pembina keamanan informasi.', { baris: 3, bantuan: BANTU_ISI }),
+          area('tahapan', 'Tahapan dan waktu pelaksanaan', 'Persiapan dan koordinasi dengan narasumber | Februari 2027\nPenyampaian undangan kepada perangkat daerah | Maret 2027\nPelaksanaan bimbingan teknis | Maret 2027\nPenyusunan laporan kegiatan | April 2027', { baris: 4, bantuan: 'Satu baris satu tahap. Tulis "tahapan | waktu" agar menjadi tabel.' }),
+          area('kurun', 'Kurun waktu pencapaian keluaran', 'Kegiatan dilaksanakan selama 3 (tiga) bulan, mulai Februari sampai April 2027.', { baris: 2 }),
+        ],
+      },
+      {
+        judul: 'Biaya yang diperlukan',
+        medan: [
+          medanRAB(),
+          pilih('rab_letak', 'Letak rincian biaya', [['isi', 'Di dalam KAK'], ['lampiran', 'Sebagai lampiran di halaman baru'], ['tidak', 'Hanya jumlahnya']], 'isi'),
+        ],
+      },
+      { judul: 'Penutup', medan: [area('penutup', 'Penutup', 'Demikian Kerangka Acuan Kerja ini dibuat sebagai acuan dalam pelaksanaan kegiatan.', { baris: 2 })] },
+      grupTempat('Sukamaju'),
+      grupPenandaKAK({ judul: 'Penanda tangan', paJabatan: 'Kepala Dinas Komunikasi dan Informatika\nselaku Pengguna Anggaran', paNama: 'Hendra Wijaya, S.Sos., M.Si.', paPangkat: 'Pembina Tingkat I (IV/b)',
+        pptkJabatan: 'Pejabat Pelaksana Teknis Kegiatan', pptkNama: 'Rina Kartika, S.Kom., M.T.', pptkPangkat: 'Penata Tingkat I (III/d)' }),
+    ],
+    susun(v, g) {
+      const rab = susunRAB(v.rab);
+      const pagu = bacaUang(v.pagu);
+      const totalBiaya = pagu != null ? pagu : rab.total;
+      const SUB = MASUK * 2;
+      const judul = isi(v.judul, 'KERANGKA ACUAN KERJA (KAK)');
+      const identitas = [['Perangkat daerah', v.unit], ['Program', v.program], ['Kegiatan', v.kegiatan], ['Sub kegiatan', v.subkeg], ['Keluaran', v.keluaran],
+        ['Indikator keluaran', v.indikator], ['Target keluaran', v.target], ['Lokasi', v.lokasi], ['Sumber dana', v.sumber]]
+        .filter(([, x]) => ada(x)).map(([k, x]) => [k, String(x).trim()]);
+      if (totalBiaya > 0) identitas.push(['Pagu anggaran', rupiah(totalBiaya)]);
+      const blok = [kopDinas(v, g), v.kop ? J(0.6) : null,
+        { j: 'p', isi: [{ t: judul, b: true }], rata: 'c', s: 1, kw: true },
+        ada(v.nama_keg) ? { j: 'p', isi: [{ t: v.nama_keg.trim().toUpperCase(), b: true }], rata: 'c', kw: true } : null,
+        ada(v.tahun) ? { j: 'p', isi: [{ t: 'TAHUN ANGGARAN ' + v.tahun.trim(), b: true }], rata: 'c', kw: true } : null, J(),
+        identitas.length ? { j: 'kv', baris: identitas } : null, identitas.length ? J(0.8) : null];
+      let h = 0;
+      const bagian = (t) => blok.push(subJudul('HURUF', h++, t));
+      const dasar = butir(v.dasar);
+      bagian('Latar Belakang');
+      blok.push(subJudul('angka', 0, 'Dasar hukum', MASUK, false),
+        dasar.length ? { j: 'daftar', gaya: 'huruf', butir: dasar, kiri: SUB, gant: MASUK } : P(TITIK, { kiri: SUB }), J(0.4),
+        subJudul('angka', 1, 'Gambaran umum', MASUK, false), ...isiAtau(v.gambaran, SUB), J(0.6));
+      if (ada(v.maksud)) { bagian('Maksud dan Tujuan'); blok.push(...isiBebas(v.maksud, { kiri: MASUK }), J(0.6)); }
+      bagian('Penerima Manfaat'); blok.push(...isiAtau(v.penerima, MASUK), J(0.6));
+      bagian('Strategi Pencapaian Keluaran');
+      blok.push(subJudul('angka', 0, 'Metode pelaksanaan', MASUK, false), ...isiAtau(v.metode, SUB), J(0.4),
+        subJudul('angka', 1, 'Tahapan dan waktu pelaksanaan', MASUK, false), ...blokTahapan(v.tahapan, SUB), J(0.6));
+      bagian('Kurun Waktu Pencapaian Keluaran'); blok.push(...isiAtau(v.kurun, MASUK), J(0.6));
+      bagian('Biaya yang Diperlukan');
+      const letak = v.rab_letak || 'isi';
+      const kal = kalimatBiaya(totalBiaya, v.sumber);
+      if (letak === 'isi' && rab.baris.length) blok.push(P(kal + ', dengan rincian sebagai berikut:', { kiri: MASUK }), J(0.4), { ...tabelRAB(rab), kiri: MASUK }, J(0.6));
+      else blok.push(P(kal + (letak === 'lampiran' && rab.baris.length ? ', dengan rincian sebagaimana terlampir.' : '.'), { kiri: MASUK }), J(0.6));
+      bagian('Penutup'); blok.push(...isiAtau(v.penutup, MASUK), J());
+      blok.push({ j: 'grup', blok: [ttdKAK(v, g)] });
+      if (letak === 'lampiran' && rab.baris.length) {
+        blok.push({ j: 'putus' }, { j: 'p', isi: [{ t: 'LAMPIRAN', b: true }], kw: true }, { j: 'p', isi: judul.replace(/\s*\(.*\)$/, '') + (ada(v.nama_keg) ? ' ' + v.nama_keg.trim() : ''), kw: true }, J(0.6),
+          { j: 'p', isi: [{ t: 'RINCIAN ANGGARAN BIAYA', b: true }], rata: 'c', kw: true }, J(0.6), tabelRAB(rab), J(0.4),
+          { j: 'p', isi: [{ t: 'Terbilang: ', b: true }, { t: terbilangRupiah(rab.total, 'kalimat'), i: true }] });
+      }
+      return { judul: (judul.startsWith('TERM') ? 'TOR' : 'KAK') + (ada(v.nama_keg) ? ' ' + tanpaTitik(v.nama_keg) : ''), blok };
+    },
+  },
+
+  rab: {
+    nama: 'Rincian anggaran biaya (RAB)',
+    banyakHalaman: true,
+    margin: MARGIN_DINAS, marginTanpaKop: MARGIN_DINAS_POLOS, tampilan: { ...TAMPILAN_DINAS, ukuran: 11 },
+    kelompok: [
+      grupKopDinas(false),
+      {
+        judul: 'Judul dan kegiatan',
+        medan: [
+          pilih('judul', 'Judul dokumen', [['RENCANA ANGGARAN BIAYA', 'Rencana anggaran biaya'], ['RINCIAN ANGGARAN BIAYA', 'Rincian anggaran biaya']], 'RENCANA ANGGARAN BIAYA'),
+          teks('nama_keg', 'Nama kegiatan', 'Bimbingan Teknis Keamanan Informasi bagi Pengelola Aplikasi'),
+          teks('unit', 'Perangkat daerah atau unit kerja (opsional)', 'Dinas Komunikasi dan Informatika Kabupaten Sukamaju'),
+          teks('subkeg', 'Sub kegiatan (opsional)', ''),
+          teks('lokasi', 'Lokasi (opsional)', 'Aula Dinas Komunikasi dan Informatika'),
+          teks('tahun', 'Tahun anggaran', '2027'),
+        ],
+      },
+      { judul: 'Rincian', medan: [medanRAB(), centang('terbilang', 'Tulis jumlah dengan huruf (terbilang)', true)] },
+      grupTempat('Sukamaju'),
+      grupPenandaKAK({ judul: 'Penanda tangan', paJabatan: 'Kepala Dinas Komunikasi dan Informatika\nselaku Pengguna Anggaran', paNama: 'Hendra Wijaya, S.Sos., M.Si.', paPangkat: 'Pembina Tingkat I (IV/b)',
+        pptkJabatan: 'Pejabat Pelaksana Teknis Kegiatan', pptkNama: 'Rina Kartika, S.Kom., M.T.', pptkPangkat: 'Penata Tingkat I (III/d)' }),
+    ],
+    susun(v, g) {
+      const rab = susunRAB(v.rab);
+      const judul = isi(v.judul, 'RENCANA ANGGARAN BIAYA');
+      const id = [['Kegiatan', v.nama_keg], ['Sub kegiatan', v.subkeg], ['Perangkat daerah', v.unit], ['Lokasi', v.lokasi], ['Tahun anggaran', v.tahun]]
+        .filter(([, x]) => ada(x)).map(([k, x]) => [k, String(x).trim()]);
+      const blok = [kopDinas(v, g), v.kop ? J(0.6) : null, { j: 'p', isi: [{ t: judul, b: true }], rata: 'c', s: 1, kw: true }, J(0.6),
+        id.length ? { j: 'kv', baris: id } : null, id.length ? J(0.6) : null, tabelRAB(rab)];
+      if (v.terbilang && rab.total > 0) blok.push(J(0.4), { j: 'p', isi: [{ t: 'Terbilang: ', b: true }, { t: terbilangRupiah(rab.total, 'kalimat'), i: true }] });
+      blok.push(J(), { j: 'grup', blok: [ttdKAK(v, g)] });
+      return { judul: 'RAB' + (ada(v.nama_keg) ? ' ' + tanpaTitik(v.nama_keg) : ''), blok, jumlah: rab.total };
     },
   },
 

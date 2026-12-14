@@ -125,6 +125,10 @@ DAFTAR = {
         ("formulir-cuti-asn/", "formulir-cuti", "Formulir cuti ASN", "Format Peraturan BKN 24/2017"),
         ("kalkulator-cuti-asn/", None, "Kalkulator cuti ASN", "Hari kerja, libur, dan sisa cuti"),
     ],
+    "Perencanaan kegiatan": [
+        ("kerangka-acuan-kerja/", "kak", "Kerangka acuan kerja (KAK/TOR)", "Latar belakang sampai biaya, dengan RAB"),
+        ("rencana-anggaran-biaya/", "rab", "Rencana anggaran biaya (RAB)", "Volume x harga, kelompok, dan terbilang"),
+    ],
     "Uang dan jual beli": [
         ("kuitansi/", "kuitansi", "Kuitansi", "Terbilang dan meterai otomatis"),
         ("nota/", "nota", "Nota penjualan", "Total dan terbilang dihitung sendiri"),
@@ -519,6 +523,44 @@ def isi_daftar_hadir(akar):
     ])}</section>"""
 
 
+def isi_kak(akar):
+    return f"""
+<section><h2>Susunan kerangka acuan kerja</h2>
+<p>KAK atau TOR menjelaskan mengapa sebuah kegiatan perlu dilaksanakan, siapa penerima manfaatnya, bagaimana keluarannya dicapai, kapan, dan berapa biayanya. Susunan yang dipakai di sini mengikuti format yang lazim untuk kegiatan instansi pemerintah:</p>
+<ol><li>Identitas: perangkat daerah, program, kegiatan, sub kegiatan, keluaran, indikator, target, lokasi, dan sumber dana.</li>
+<li>Latar belakang: dasar hukum dan gambaran umum.</li>
+<li>Maksud dan tujuan (opsional) dan penerima manfaat.</li>
+<li>Strategi pencapaian keluaran: metode pelaksanaan serta tahapan dan waktu pelaksanaan.</li>
+<li>Kurun waktu pencapaian keluaran.</li>
+<li>Biaya yang diperlukan, dengan rincian anggaran biaya di dalam KAK atau sebagai lampiran.</li>
+<li>Penutup dan tanda tangan penyusun, misalnya PPTK, serta pejabat yang mengetahui.</li></ol>
+<p>Banyak instansi menetapkan format KAK sendiri. Matikan bagian yang tidak dipakai dengan mengosongkannya, dan sesuaikan judul serta urutannya dengan pedoman di kantor Anda.</p></section>
+<section><h2>Menulis rincian biaya</h2>
+<ul><li>Baris tanpa volume dan harga menjadi judul kelompok, misalnya <em>Belanja makanan dan minuman rapat</em> atau kode rekening. Jumlah tiap kelompok dihitung otomatis.</li>
+<li>Volume boleh ditulis seperti <em>40 orang x 2 hari</em>; angkanya dikalikan menjadi 80.</li>
+<li>Jumlah biaya dan terbilang di bagian biaya terisi sendiri. Isi pagu anggaran bila angkanya berbeda dari jumlah rincian.</li>
+<li>Untuk honorarium narasumber dan belanja makan minum, potongan pajaknya bisa dihitung di <a href="https://rahmat24434.github.io/bendaharaku/honorarium/" target="_blank" rel="noopener">Bendaharaku</a>. Uang harian dan penginapan perjalanan dinas dihitung di <a href="https://rahmat24434.github.io/bendaharaku/perjalanan-dinas/" target="_blank" rel="noopener">kalkulator perjalanan dinas</a>.</li></ul></section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Apa beda KAK dan RAB?", f"KAK menjelaskan kegiatan secara utuh, sedangkan RAB hanya rincian biayanya. Bila hanya perlu tabel biaya, pakai <a href=\"{akar}rencana-anggaran-biaya/\">rencana anggaran biaya</a>."),
+        ("Apakah nomenklatur program dan kegiatan boleh diketik bebas?", "Sebaiknya disalin persis dari DPA atau aplikasi perencanaan seperti SIPD, karena nomenklatur program, kegiatan, dan sub kegiatan pemerintah daerah sudah baku."),
+        ("Bisakah rincian biaya dipindah ke lampiran?", "Bisa. Pilih <em>Sebagai lampiran di halaman baru</em> pada bagian biaya; tabelnya pindah ke halaman tersendiri dan kalimat biaya menyebut rincian terlampir."),
+    ])}</section>"""
+
+
+def isi_rab(akar):
+    return f"""
+<section><h2>Isi rencana anggaran biaya</h2>
+<ul><li>Uraian belanja, volume, satuan, harga satuan, dan jumlah per baris.</li>
+<li>Judul kelompok untuk tiap jenis belanja, lengkap dengan jumlahnya.</li>
+<li>Jumlah keseluruhan dan terbilang.</li>
+<li>Tanda tangan penyusun dan pejabat yang mengetahui.</li></ul>
+<p>Satuan yang umum dipakai antara lain OK (orang kali), OH (orang hari), OJ (orang jam), OB (orang bulan), paket, dan eksemplar. RAB yang sama bisa dimasukkan ke <a href="{akar}kerangka-acuan-kerja/">kerangka acuan kerja</a>.</p></section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Bagaimana menulis volume seperti 40 orang x 2 hari?", "Tulis apa adanya di kolom volume. Semua angkanya dikalikan, jadi 40 orang x 2 hari dihitung 80, dan teks aslinya tetap tampil di tabel."),
+        ("Apakah harga satuan harus mengikuti standar harga?", "Ya. Harga satuan belanja pemerintah mengikuti standar harga satuan di daerah Anda atau standar biaya masukan untuk instansi pusat. Tarif perjalanan dinas per provinsi ada di <a href=\"https://rahmat24434.github.io/bendaharaku/perjalanan-dinas/\" target=\"_blank\" rel=\"noopener\">Bendaharaku</a>."),
+    ])}</section>"""
+
+
 def isi_formulir_cuti(akar):
     return f"""
 <section><h2>Mengikuti contoh formulir BKN</h2>
@@ -676,6 +718,12 @@ TEMPLAT_HAL = [
     templat_halaman("daftar-hadir/", "daftar-hadir", "Daftar Hadir Rapat dan Kegiatan: Siap Cetak | Suratku",
                     "Buat daftar hadir rapat atau kegiatan dengan kolom tanda tangan berselang-seling. Tempel nama dari Excel, judul tabel diulang tiap halaman. Unduh PDF atau Word.",
                     "Daftar hadir", "Kolom tanda tangan berselang-seling, judul tabel diulang di tiap halaman, dan nama peserta bisa ditempel dari Excel. Siap untuk SPJ kegiatan.", isi_daftar_hadir, wa=False),
+    templat_halaman("kerangka-acuan-kerja/", "kak", "Kerangka Acuan Kerja (KAK/TOR) Kegiatan: Format dan Contoh | Suratku",
+                    "Buat KAK atau TOR kegiatan pemerintah: identitas kegiatan, latar belakang, penerima manfaat, strategi pencapaian keluaran, kurun waktu, dan RAB otomatis. Unduh PDF atau Word.",
+                    "Kerangka acuan kerja (KAK/TOR)", "Isi identitas kegiatan dan tiap bagian KAK. Rincian anggaran biaya dijumlah otomatis lengkap dengan terbilang, di dalam KAK atau sebagai lampiran.", isi_kak, wa=False),
+    templat_halaman("rencana-anggaran-biaya/", "rab", "Rencana Anggaran Biaya (RAB) Kegiatan: Format dan Contoh | Suratku",
+                    "Buat RAB kegiatan dengan volume seperti 40 orang x 2 hari, kelompok belanja, jumlah, dan terbilang otomatis, lengkap dengan tanda tangan. Unduh PDF atau Word.",
+                    "Rencana anggaran biaya (RAB)", "Tulis uraian, volume, satuan, dan harga satuan. Jumlah per baris, per kelompok, dan keseluruhan dihitung otomatis, lengkap dengan terbilang.", isi_rab, wa=False),
     templat_halaman("formulir-cuti-asn/", "formulir-cuti", "Formulir Cuti PNS: Permintaan dan Pemberian Cuti BKN | Suratku",
                     "Isi formulir permintaan dan pemberian cuti PNS sesuai Peraturan BKN 24/2017. Jenis cuti dicentang, lama cuti dihitung tanpa libur dan cuti bersama. Unduh PDF atau Word.",
                     "Formulir cuti ASN", "Formulir permintaan dan pemberian cuti sesuai contoh Peraturan BKN 24/2017. Pilih jenis cuti dan tanggal; centang dan lama cuti terisi otomatis.", isi_formulir_cuti, wa=False),
@@ -712,7 +760,7 @@ def h_beranda(akar):
 <section class="isi-lebar" style="margin:0 auto"><h2>Pilih surat</h2>{daftar_isi(akar)}</section>
 <section><h2>Panduan singkat</h2>
 <p>Belum yakin susunan surat resmi yang benar? Baca <a href="{akar}format-surat-resmi/">format surat resmi dan bagian-bagiannya</a>. Untuk surat kuasa, surat pernyataan, dan kuitansi bernilai besar, cek juga <a href="{akar}meterai/">kapan surat perlu meterai Rp10.000</a>.</p>
-<p>Untuk ASN tersedia <a href="{akar}nota-dinas/">nota dinas</a>, <a href="{akar}surat-tugas/">surat tugas</a>, <a href="{akar}daftar-hadir/">daftar hadir</a>, dan <a href="{akar}formulir-cuti-asn/">formulir cuti</a> yang susunannya mengikuti Permendagri 1/2023 dan Peraturan BKN 24/2017. Lama cuti dan tanggal masuk kembali bisa dihitung di <a href="{akar}kalkulator-cuti-asn/">kalkulator cuti ASN</a>, sedangkan angka kredit dan kenaikan pangkat ada di <a href="https://rahmat24434.github.io/pangkatku/" target="_blank" rel="noopener">Pangkatku</a>.</p>
+<p>Untuk ASN tersedia <a href="{akar}nota-dinas/">nota dinas</a>, <a href="{akar}surat-tugas/">surat tugas</a>, <a href="{akar}daftar-hadir/">daftar hadir</a>, dan <a href="{akar}formulir-cuti-asn/">formulir cuti</a> yang susunannya mengikuti Permendagri 1/2023 dan Peraturan BKN 24/2017. Untuk perencanaan kegiatan ada <a href="{akar}kerangka-acuan-kerja/">kerangka acuan kerja (KAK/TOR)</a> dan <a href="{akar}rencana-anggaran-biaya/">rencana anggaran biaya</a> yang dijumlah otomatis. Lama cuti dan tanggal masuk kembali bisa dihitung di <a href="{akar}kalkulator-cuti-asn/">kalkulator cuti ASN</a>, sedangkan angka kredit dan kenaikan pangkat ada di <a href="https://rahmat24434.github.io/pangkatku/" target="_blank" rel="noopener">Pangkatku</a>.</p>
 <p>Perlu surat lamaran kerja? Surat lamaran dan CV ATS dibuat di <a href="https://rahmat24434.github.io/cvku/" target="_blank" rel="noopener">CVku</a>, sedangkan pas foto berlatar merah atau biru bisa dibuat di <a href="https://rahmat24434.github.io/pasfotoku/" target="_blank" rel="noopener">PasFotoku</a>.</p></section>"""
     return {"slug": "", "judul": "Suratku: Buat Surat Izin, Kuasa, Nota Dinas, dan Kuitansi Online Gratis",
             "desk": "Buat surat izin kerja, surat kuasa, surat pernyataan, nota dinas, surat tugas, formulir cuti PNS, daftar hadir, kuitansi, dan nota. Pratinjau langsung, unduh PDF atau Word, gratis.",
@@ -853,14 +901,14 @@ def kaki(akar):
     def lst(items):
         return "".join(f'<li><a href="{akar}{s}">{n}</a></li>' for s, n in items)
     surat = lst([(s, n) for g in ("Izin dan pekerjaan", "Urusan pribadi dan organisasi") for s, _, n, _ in DAFTAR[g]])
-    dinas = lst([(s, n) for s, _, n, _ in DAFTAR["Naskah dinas dan cuti ASN"]])
+    dinas = lst([(s, n) for s, _, n, _ in DAFTAR["Naskah dinas dan cuti ASN"] + DAFTAR["Perencanaan kegiatan"]])
     uang = lst([(s, n) for s, _, n, _ in DAFTAR["Uang dan jual beli"]] + [("format-surat-resmi/", "Format surat resmi"), ("meterai/", "Kapan perlu meterai")])
     saudara = "".join(f'<li><a href="{u}" target="_blank" rel="noopener">{n}: {d[0].lower() + d[1:]}</a></li>' for u, n, d in SAUDARA)
     return f"""
 <footer class="kaki">
   <div class="kaki-dalam">
     <div><h2>Surat</h2><ul>{surat}</ul></div>
-    <div><h2>Naskah dinas dan cuti ASN</h2><ul>{dinas}</ul></div>
+    <div><h2>Naskah dinas, cuti, dan KAK</h2><ul>{dinas}</ul></div>
     <div><h2>Uang dan panduan</h2><ul>{uang}</ul></div>
     <div><h2>Alat lain</h2><ul>{saudara}</ul></div>
     <div><h2>Suratku</h2><p>Gratis, tanpa iklan, dan isianmu tetap di perangkatmu.</p><ul><li><a href="{akar}tentang/">Tentang</a></li><li><a href="{akar}privasi/">Privasi</a></li><li><a href="{SAWERIA}" target="_blank" rel="noopener">Dukung di Saweria</a></li></ul></div>

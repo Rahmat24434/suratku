@@ -285,6 +285,8 @@ const PENYUSUN = {
     return rows;
   },
 
+  putus() { return [{ putus: true, h: 0, it: [] }]; },
+
   garis(T, b) {
     const h = T.lh * (b.h == null ? 0.6 : b.h), y = h / 2;
     return [{ h, it: [{ k: 'l', x1: T.L, y1: y, x2: T.R, y2: y, lw: b.tebal || 0.8, c: HITAM }] }];
@@ -384,7 +386,9 @@ const PENYUSUN = {
     return [{ h: tinggi, it }];
   },
 
-  tabel(T, b) {
+  tabel(T0, b) {
+    // tabel boleh menjorok (b.kiri, cm); seluruh ukuran dihitung dari tepi kiri baru
+    const T = b.kiri ? Object.assign(Object.create(T0), { L: T0.L + b.kiri * CM, CW: T0.CW - b.kiri * CM }) : T0;
     const s = b.s ? T.s + b.s : T.s, lh = s * 1.15 * Math.min(T.spasi, 1.15), pad = 4, padY = 2.5;
     const tot = b.kolom.reduce((a, k) => a + k.lebar, 0);
     const lebarKol = b.kolom.map((k) => (k.lebar / tot) * T.CW);
@@ -566,6 +570,7 @@ export function tataLetak(dok, opsi) {
   baru();
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
+    if (r.putus) { if (y > T.atas + 0.5) baru(); continue; }
     if (r.gap) { if (y > T.atas + 0.5) y += r.h; continue; }
     let perlu = r.h;
     if (r.kw) {

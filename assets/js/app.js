@@ -1,9 +1,9 @@
 // Antarmuka editor Suratku: formulir dibuat dari templat, pratinjau diperbarui saat mengetik,
 // lalu surat diunduh sebagai PDF atau Word, dicetak, atau disalin sebagai teks. Semua berjalan di perangkat.
-import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=4299a05d21';
-import { tataLetak, keSVG, kePDF, keTeks, KERTAS, CM } from './mesin.js?v=ddd965780d';
-import { keDocx } from './docx.js?v=e67b31f614';
-import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan } from './angka.js?v=e39c6fe309';
+import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=02985e3f18';
+import { tataLetak, keSVG, kePDF, keTeks, KERTAS, CM } from './mesin.js?v=cc5e15d029';
+import { keDocx } from './docx.js?v=e9aed2428e';
+import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan, bacaVolume } from './angka.js?v=43d891d081';
 
 const cfg = JSON.parse(document.getElementById('cfg').textContent);
 const T = TEMPLAT[cfg.templat];
@@ -58,7 +58,7 @@ try {
   localStorage.removeItem(kunciTitip);
   if (titip && titip.nilai && Date.now() - (titip.waktu || 0) < 864e5) {
     for (const [k, x] of Object.entries(titip.nilai)) if (semuaMedan.some((m) => m.id === k)) { S.nilai[k] = x; S.diubah[k] = true; }
-    setTimeout(() => { simpan(); status('Isian dari kalkulator cuti sudah dimasukkan. Periksa lalu lengkapi data lainnya.'); }, 0);
+    setTimeout(() => { simpan(); status('Isian dari ' + (titip.asal || 'kalkulator cuti') + ' sudah dimasukkan. Periksa lalu lengkapi data lainnya.'); }, 0);
   }
 } catch (e) { /* penyimpanan tidak tersedia */ }
 const param = new URLSearchParams(location.search);
@@ -114,7 +114,10 @@ function ribuanAman(x) {
   return ribuan(b) + (s ? ',' + String(s).padStart(2, '0') : '');
 }
 
+const LABEL_BARANG = { nama: 'Nama barang', qty: 'Banyak', satuan: 'Satuan', harga: 'Harga satuan', tambah: 'Tambah barang', baris: 'barang' };
 function medanBarang(m) {
+  const L = { ...LABEL_BARANG, ...(m.labelKolom || {}) };
+  const bacaQty = m.volume ? bacaVolume : bacaUang;
   const wadah = el('div', { class: 'barang', id: 'm-' + m.id });
   const gambarUlang = () => {
     wadah.replaceChildren();
@@ -122,25 +125,25 @@ function medanBarang(m) {
     daftar.forEach((r, i) => {
       const sub = el('span', { class: 'barang-sub', 'aria-live': 'polite' });
       const hitung = () => {
-        const q = bacaUang(r.qty), h = bacaUang(r.harga);
-        sub.textContent = q != null && h != null ? rupiah(q * h) : '';
+        const q = bacaQty(r.qty), h = bacaUang(r.harga);
+        sub.textContent = q != null && h != null ? rupiah(Math.round(q * h * 100) / 100) : '';
       };
       const inp = (k, label, attr = {}) => {
-        const x = el('input', { type: 'text', 'aria-label': label + ' barang ke-' + (i + 1), placeholder: label, ...attr });
+        const x = el('input', { type: 'text', 'aria-label': label + ' ' + L.baris + ' ke-' + (i + 1), placeholder: label, ...attr });
         x.value = r[k] || '';
         x.addEventListener('input', () => { r[k] = x.value; hitung(); ubah(m.id, daftar); });
         return x;
       };
-      const hapus = el('button', { type: 'button', class: 'tombol-ikon', 'aria-label': 'Hapus barang ke-' + (i + 1), title: 'Hapus barang' }, '×');
+      const hapus = el('button', { type: 'button', class: 'tombol-ikon', 'aria-label': 'Hapus ' + L.baris + ' ke-' + (i + 1), title: 'Hapus ' + L.baris }, '×');
       hapus.addEventListener('click', () => { daftar.splice(i, 1); if (!daftar.length) daftar.push({ nama: '', qty: '', satuan: '', harga: '' }); ubah(m.id, daftar); gambarUlang(); });
       wadah.append(el('div', { class: 'barang-baris' },
-        inp('nama', 'Nama barang', { class: 'b-nama' }), inp('qty', 'Banyak', { class: 'b-qty', inputmode: 'decimal' }),
-        inp('satuan', 'Satuan', { class: 'b-satuan' }), inp('harga', 'Harga satuan', { class: 'b-harga', inputmode: 'decimal' }), sub, hapus));
+        inp('nama', L.nama, { class: 'b-nama' }), inp('qty', L.qty, { class: 'b-qty', inputmode: m.volume ? 'text' : 'decimal' }),
+        inp('satuan', L.satuan, { class: 'b-satuan' }), inp('harga', L.harga, { class: 'b-harga', inputmode: 'decimal' }), sub, hapus));
       hitung();
     });
-    const tambah = el('button', { type: 'button', class: 'tombol tombol-kecil' }, 'Tambah barang');
+    const tambah = el('button', { type: 'button', class: 'tombol tombol-kecil' }, L.tambah);
     tambah.addEventListener('click', () => {
-      daftar.push({ nama: '', qty: '1', satuan: '', harga: '' });
+      daftar.push({ nama: '', qty: m.volume ? '' : '1', satuan: '', harga: '' });
       ubah(m.id, daftar);
       gambarUlang();
       const semua = wadah.querySelectorAll('.b-nama');
@@ -256,7 +259,8 @@ function buatMedan(m) {
   } else if (m.jenis === 'uang') {
     isi = [el('label', { for: id }, m.label), ...medanUang(m), bantuan(m)];
   } else if (m.jenis === 'barang') {
-    isi = [el('span', { class: 'label' }, m.label), el('div', { class: 'barang-judul', 'aria-hidden': 'true' }, el('span', {}, 'Nama barang'), el('span', {}, 'Banyak'), el('span', {}, 'Satuan'), el('span', {}, 'Harga')), ...medanBarang(m)];
+    const L = { ...LABEL_BARANG, ...(m.labelKolom || {}) };
+    isi = [el('span', { class: 'label' }, m.label), el('div', { class: 'barang-judul', 'aria-hidden': 'true' }, el('span', {}, L.nama), el('span', {}, L.qty), el('span', {}, L.satuan), el('span', {}, L.harga.replace(/ satuan$/, ''))), ...medanBarang(m), bantuan(m)];
   } else if (m.jenis === 'kartu') {
     isi = [el('span', { class: 'label' }, m.label), ...medanKartu(m), bantuan(m)];
   } else if (m.jenis === 'ttd' || m.jenis === 'logo') {
