@@ -887,6 +887,7 @@ def h_privasi(akar):
 <li>Agar isian tidak hilang saat halaman dimuat ulang, Suratku menyimpannya di penyimpanan peramban perangkatmu sendiri. Hapus kapan saja dengan tombol Kosongkan isian, atau dengan menghapus data situs di pengaturan peramban.</li>
 <li>Bila memakai HP atau komputer bersama, kosongkan isian setelah selesai.</li>
 <li>Situs ini dihosting di GitHub Pages, yang dapat mencatat alamat IP pengunjung untuk keperluan keamanan layanannya.</li>
+<li>Untuk mengetahui jumlah pengunjung dan fitur yang paling sering dipakai, situs ini mencatat statistik anonim lewat GoatCounter tanpa cookie: alamat halaman, situs perujuk, jenis peramban, lebar layar, dan perkiraan negara (alamat IP tidak disimpan). Isian, berkas, dan hasil tidak ikut dikirim.</li>
 <li>Tombol Kirim lewat WhatsApp membuka aplikasi WhatsApp dengan teks surat; teks itu baru terkirim setelah kamu menekan kirim di WhatsApp.</li>
 </ul></section>"""
     return {"slug": "privasi/", "judul": "Privasi | Suratku", "desk": "Isian dan tanda tangan di Suratku tidak dikirim ke server. Begini cara data disimpan di perangkatmu.",
@@ -936,7 +937,8 @@ def halaman(fn):
     url = SITUS + h["slug"]
     nav = "".join(f'<a href="{akar}{s}"{" aria-current=\"page\"" if s == h["slug"] else ""}>{n}</a>' for s, n in NAV)
     cfg = json.dumps({"templat": h.get("templat"), "font": f"{akar}assets/fonts/dok/", "vfont": V["font"], "sw": f"{akar}sw.js"}, ensure_ascii=False)
-    skrip = f'<script type="module" src="{akar}assets/js/{h["skrip"]}.js?v={V[h["skrip"]]}"></script>' if h["skrip"] else ""
+    # halaman tanpa skrip tetap memuat statistik kunjungan anonim (GoatCounter, lihat /alatku/assets/stat.js)
+    skrip = f'<script type="module" src="{akar}assets/js/{h["skrip"]}.js?v={V[h["skrip"]]}"></script>' if h["skrip"] else '<script src="/alatku/assets/stat.js?v=1" async></script>'
     pramuat = (f'<link rel="preload" href="{akar}assets/fonts/dok/sr.woff2" as="font" type="font/woff2" crossorigin>'
                f'<link rel="modulepreload" href="{akar}assets/js/mesin.js?v={V["mesin"]}">') if h["skrip"] in ("app", "beranda") else ""
     return h["slug"], f"""<!doctype html>
