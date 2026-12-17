@@ -651,6 +651,18 @@ def h_kalkulator_cuti(akar):
 </ul>
 <p class="catatan">Hasil kalkulator ini perkiraan. Angka resmi mengikuti catatan cuti di bagian kepegawaian dan keputusan pejabat yang berwenang memberikan cuti.</p>
 {sumber([("PP Nomor 11 Tahun 2017 tentang Manajemen PNS", PP11), ("Peraturan BKN Nomor 24 Tahun 2017 tentang Tata Cara Pemberian Cuti PNS", BKN24), ("Keppres Nomor 42 Tahun 2025 tentang Cuti Bersama ASN Tahun 2026", KEPPRES42)])}</section>
+<section><h2>Jenis cuti PNS dan lamanya</h2>
+<div class="tabel-wadah"><table class="data"><thead><tr><th>Jenis cuti</th><th>Lama</th><th>Catatan</th></tr></thead><tbody>
+<tr><td>Cuti tahunan</td><td>12 hari kerja</td><td>Untuk PNS yang telah bekerja paling kurang 1 tahun secara terus-menerus.</td></tr>
+<tr><td>Cuti besar</td><td>Paling lama 3 bulan</td><td>Untuk PNS yang telah bekerja paling singkat 5 tahun secara terus-menerus. Pada tahun yang sama tidak berhak atas cuti tahunan.</td></tr>
+<tr><td>Cuti sakit</td><td>Sesuai lama sakit, hingga 1 tahun</td><td>Disertai surat keterangan dokter sesuai ketentuan. Dihitung dalam hari kalender.</td></tr>
+<tr><td>Cuti melahirkan</td><td>3 bulan</td><td>Untuk kelahiran anak pertama sampai ketiga selama menjadi PNS. Kelahiran anak keempat dan seterusnya diberikan cuti besar.</td></tr>
+<tr><td>Cuti karena alasan penting</td><td>Paling lama 1 bulan</td><td>Misalnya keluarga inti sakit keras atau meninggal dunia, atau melangsungkan perkawinan.</td></tr>
+<tr><td>Cuti bersama</td><td>Sesuai Keputusan Presiden</td><td>Tidak mengurangi hak cuti tahunan.</td></tr>
+<tr><td>Cuti di luar tanggungan negara</td><td>Paling lama 3 tahun, dapat diperpanjang paling lama 1 tahun</td><td>Untuk PNS yang telah bekerja paling singkat 5 tahun secara terus-menerus. Selama cuti tidak menerima penghasilan.</td></tr>
+</tbody></table></div>
+<p>Ketentuan di atas diringkas dari PP Nomor 11 Tahun 2017 sebagaimana diubah dengan PP Nomor 17 Tahun 2020 dan Peraturan BKN Nomor 24 Tahun 2017. Syarat lengkap, misalnya dokumen pendukung dan pejabat yang menyetujui, ada di peraturan tersebut dan aturan instansimu.</p>
+{sumber([("PP Nomor 11 Tahun 2017 tentang Manajemen PNS", PP11), ("Peraturan BKN Nomor 24 Tahun 2017 tentang Tata Cara Pemberian Cuti PNS", BKN24)])}</section>
 <section><h2>Libur nasional dan cuti bersama yang dipakai</h2>
 <p>Daftar Desember 2026 sampai Desember 2027 di bawah ini dipakai dalam hitungan. Tanggal 2027 mengikuti SKB Menteri Agama, Menteri Ketenagakerjaan, dan Menteri PANRB tentang Hari Libur Nasional dan Cuti Bersama Tahun 2027. Cuti bersama untuk ASN ditetapkan lagi dengan Keputusan Presiden, jadi periksa kembali bila tanggalnya berubah.</p>
 <div class="tabel-wadah"><table class="data"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th></tr></thead><tbody>{baris}</tbody></table></div>
@@ -659,10 +671,12 @@ def h_kalkulator_cuti(akar):
         ("Kantor saya masuk hari Sabtu. Bagaimana menghitungnya?", "Pilih <em>Senin sampai Sabtu</em> di isian Hari kerja kantor. Hari Sabtu akan ikut dihitung sebagai hari cuti."),
         ("Bagaimana kalau saya bertugas saat cuti bersama?", "Hilangkan centang <em>Cuti bersama tidak dihitung</em> bila tanggal cuti bersama memang harus kamu hitung sebagai hari cuti, misalnya karena unit kerjamu tetap buka."),
         ("Apakah hasilnya bisa langsung jadi formulir?", f"Bisa. Tekan <em>Isi formulir cuti dengan data ini</em>, lalu lengkapi data pegawai di <a href=\"{akar}formulir-cuti-asn/\">formulir cuti ASN</a>."),
+        ("Berapa lama cuti melahirkan PNS?", "Tiga bulan untuk kelahiran anak pertama sampai ketiga selama menjadi PNS. Untuk anak keempat dan seterusnya diberikan cuti besar."),
+        ("Apakah cuti bersama memotong cuti tahunan PNS?", "Tidak. Cuti bersama tidak mengurangi hak cuti tahunan pegawai ASN."),
     ])}</section>
 <section><h2>Naskah dinas lainnya</h2>{daftar_isi(akar, kelompok=["Naskah dinas dan cuti ASN"], kecuali="kalkulator-cuti-asn/")}</section>"""
     return {"slug": "kalkulator-cuti-asn/", "judul": "Kalkulator Cuti ASN 2027: Hari Kerja, Libur, dan Sisa Cuti | Suratku",
-            "desk": "Hitung lama cuti PNS dalam hari kerja tanpa libur nasional dan cuti bersama 2027, tanggal masuk kembali, dan sisa cuti tahunan N-1 dan N-2.",
+            "desk": "Hitung lama cuti PNS dalam hari kerja tanpa libur nasional dan cuti bersama 2027, tanggal masuk kembali, sisa cuti tahunan N-1 dan N-2, serta jenis cuti PNS dan lamanya.",
             "jenis": "alat", "skrip": "kalkulator-cuti", "alat": alat, "isi": isi}
 
 
