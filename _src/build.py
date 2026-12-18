@@ -52,7 +52,7 @@ def sidik_isi(b):
 
 
 # ---------------------------------------------------------------- versi modul (urut sesuai ketergantungan)
-URUT = ["metrik", "angka", "libur", "mesin", "templat", "docx", "app", "beranda", "halaman-terbilang", "kalkulator-cuti"]
+URUT = ["metrik", "angka", "libur", "mesin", "templat", "docx", "app", "beranda", "halaman-terbilang", "kalkulator-cuti", "kalender"]
 V = {}
 for nama in URUT:
     p = f"assets/js/{nama}.js"
@@ -124,6 +124,7 @@ DAFTAR = {
         ("daftar-hadir/", "daftar-hadir", "Daftar hadir", "Kolom tanda tangan berselang-seling"),
         ("formulir-cuti-asn/", "formulir-cuti", "Formulir cuti ASN", "Format Peraturan BKN 24/2017"),
         ("kalkulator-cuti-asn/", None, "Kalkulator cuti ASN", "Hari kerja, libur, dan sisa cuti"),
+        ("kalender-2027/", None, "Kalender 2027", "Libur nasional dan cuti bersama, siap cetak"),
     ],
     "Perencanaan kegiatan": [
         ("kerangka-acuan-kerja/", "kak", "Kerangka acuan kerja (KAK/TOR)", "Latar belakang sampai biaya, dengan RAB"),
@@ -680,6 +681,124 @@ def h_kalkulator_cuti(akar):
             "jenis": "alat", "skrip": "kalkulator-cuti", "alat": alat, "isi": isi}
 
 
+def libur_tahun(th):
+    return [(datetime.date.fromisoformat(t), j, n) for t, j, n in libur_dari_js() if t.startswith(str(th))]
+
+
+def libur_panjang(th):
+    """Rangkaian minimal 3 hari tidak bekerja berturut-turut (Sabtu, Minggu, libur nasional, cuti bersama)."""
+    peta = {}
+    for d, j, n in libur_tahun(th):
+        peta.setdefault(d, []).append((j, n))
+    def bebas(d):
+        return d.weekday() >= 5 or d in peta
+    hasil, d = [], datetime.date(th, 1, 1)
+    while d.year == th:
+        if bebas(d):
+            awal = d
+            while (d + datetime.timedelta(days=1)).year == th and bebas(d + datetime.timedelta(days=1)):
+                d += datetime.timedelta(days=1)
+            if (d - awal).days + 1 >= 3 and any(x in peta for x in (awal + datetime.timedelta(days=i) for i in range((d - awal).days + 1))):
+                hasil.append((awal, d, [peta[x] for x in (awal + datetime.timedelta(days=i) for i in range((d - awal).days + 1)) if x in peta]))
+        d += datetime.timedelta(days=1)
+    return hasil
+
+
+def hari_kerja_bulanan(th, sabtu=False):
+    lib = {d for d, j, n in libur_tahun(th)}
+    out = []
+    for b in range(1, 13):
+        d, n = datetime.date(th, b, 1), 0
+        while d.month == b:
+            if (d.weekday() < 5 or (sabtu and d.weekday() == 5)) and d not in lib:
+                n += 1
+            d += datetime.timedelta(days=1)
+        out.append(n)
+    return out
+
+
+def rentang_id(a, b):
+    if a.month == b.month:
+        return f"{a.day}–{b.day} {BULAN_ID[a.month - 1]} {a.year}"
+    return f"{a.day} {BULAN_ID[a.month - 1]}–{b.day} {BULAN_ID[b.month - 1]} {b.year}"
+
+
+def h_kalender(akar):
+    seg = lambda nama, label, pilihan: (f'<div class="medan"><span class="label" id="l-{nama}">{label}</span><div class="segmen" role="group" aria-labelledby="l-{nama}" data-segmen="{nama}">'
+                                        + "".join(f'<button type="button" data-nilai="{v}" aria-pressed="false">{t}</button>' for v, t in pilihan) + "</div></div>")
+    alat = f"""
+<section class="editor alat-kalender" aria-labelledby="judul">
+  <div class="editor-kepala">
+    <h1 id="judul">Kalender 2027</h1>
+    <p class="lede">Kalender 2027 lengkap dengan libur nasional dan cuti bersama. Pilih setahun dalam satu lembar atau satu bulan per lembar, lalu cetak, simpan PDF, atau unduh gambarnya.</p>
+  </div>
+  <form class="formulir" id="form-kalender" novalidate aria-label="Pengaturan kalender" onsubmit="return false">
+    <fieldset class="grup"><legend>Tampilan</legend>
+      {seg("tata", "Isi lembar", [("tahun", "Setahun"), ("bulan", "Per bulan")])}
+      <div class="medan" id="k-wadah-bulan" hidden><label for="k-bulan">Bulan yang dilihat</label><select id="k-bulan"></select><p class="bantu">Saat dicetak, kedua belas bulan ikut tercetak.</p></div>
+      {seg("arah", "Arah kertas", [("mendatar", "Mendatar"), ("tegak", "Tegak")])}
+      <div class="medan"><label for="k-kertas">Ukuran kertas</label><select id="k-kertas"><option value="a4">A4 (210 x 297 mm)</option><option value="f4">F4 atau folio (215 x 330 mm)</option></select></div>
+      {seg("mulai", "Minggu dimulai hari", [("minggu", "Minggu"), ("senin", "Senin")])}
+      <div class="medan"><label for="k-judul">Judul</label><input type="text" id="k-judul" maxlength="60" autocomplete="off" placeholder="Kalender 2027"><p class="bantu">Misalnya nama kantor, sekolah, atau usaha.</p></div>
+      <div class="medan"><label class="centang" for="k-pasaran"><input type="checkbox" id="k-pasaran"><span>Tampilkan pasaran Jawa (Legi, Pahing, Pon, Wage, Kliwon)</span></label></div>
+    </fieldset>
+  </form>
+  <div class="panggung">
+    <div class="map"><div class="lembar lembar-kalender" id="k-pratinjau" aria-live="polite"></div></div>
+    <div class="aksi"><button type="button" class="tombol tombol-utama" id="k-cetak">Cetak atau simpan PDF</button><button type="button" class="tombol" id="k-png">Unduh gambar (PNG)</button></div>
+    <p class="status" id="k-status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+<div id="area-cetak" aria-hidden="true"></div>"""
+    daftar = libur_tahun(2027)
+    baris = "".join(f"<tr><td>{tgl_id(d.isoformat())}</td><td>{html.escape(n)}</td><td>{'Cuti bersama' if j == 'cuti' else 'Libur nasional'}</td></tr>" for d, j, n in daftar)
+    jl = sum(1 for _, j, _ in daftar if j == "libur")
+    jc = sum(1 for _, j, _ in daftar if j == "cuti")
+    panjang = libur_panjang(2027)
+    def ket(isi):
+        nama = []
+        for lst in isi:
+            for j, n in lst:
+                t = ("cuti bersama " + n[len("Cuti bersama "):]) if j == "cuti" and n.startswith("Cuti bersama ") else n
+                if t not in nama:
+                    nama.append(t)
+        return ", ".join(nama)
+    li_panjang = "".join(f"<li><b>{rentang_id(a, b)}</b> ({(b - a).days + 1} hari): {html.escape(ket(isi))}</li>" for a, b, isi in panjang)
+    hk5, hk6 = hari_kerja_bulanan(2027), hari_kerja_bulanan(2027, sabtu=True)
+    baris_hk = "".join(f"<tr><td>{BULAN_ID[i]}</td><td>{hk5[i]}</td><td>{hk6[i]}</td></tr>" for i in range(12))
+    isi = f"""
+<section><h2>Libur nasional dan cuti bersama 2027</h2>
+<p>Tahun 2027 punya {jl} hari libur nasional dan {jc} hari cuti bersama. Semuanya sudah ditandai di kalender di atas: merah untuk libur nasional dan jingga untuk cuti bersama.</p>
+<div class="tabel-wadah"><table class="data"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th></tr></thead><tbody>{baris}</tbody></table></div>
+{sumber([("SKB 3 Menteri tentang Hari Libur Nasional dan Cuti Bersama Tahun 2027 (Kemensetneg)", SKB2027)])}</section>
+<section><h2>Libur panjang 2027</h2>
+<p>Rangkaian tiga hari atau lebih tanpa hari kerja, untuk kantor yang libur Sabtu dan Minggu:</p>
+<ul>{li_panjang}</ul>
+<p>Ingin libur lebih panjang? Lihat saran tanggal mengambil cuti tahunan di <a href="https://rahmat24434.github.io/hitungku/kalender-2027.html">kalender long weekend 2027 di Hitungku</a>.</p>
+<p class="catatan">Cuti bersama untuk ASN ditetapkan dengan Keputusan Presiden, dan perusahaan swasta bisa menerapkannya berbeda. Periksa pengumuman instansi atau kantormu sebelum memesan tiket.</p></section>
+<section><h2>Jumlah hari kerja 2027</h2>
+<p>Hari kerja per bulan setelah dikurangi libur nasional dan cuti bersama yang jatuh pada hari kerja.</p>
+<div class="tabel-wadah"><table class="data"><thead><tr><th>Bulan</th><th>5 hari kerja (Senin–Jumat)</th><th>6 hari kerja (Senin–Sabtu)</th></tr></thead><tbody>{baris_hk}<tr><th>Setahun</th><th>{sum(hk5)}</th><th>{sum(hk6)}</th></tr></tbody></table></div>
+<p>Untuk menghitung lama cuti dan tanggal masuk kembali, gunakan <a href="{akar}kalkulator-cuti-asn/">kalkulator cuti ASN</a>.</p></section>
+<section><h2>Cara mencetak kalender</h2>
+<ol>
+<li>Pilih setahun dalam satu lembar atau per bulan (12 lembar), arah kertas, dan ukuran kertas.</li>
+<li>Ganti judul bila perlu, misalnya nama kantor atau sekolah.</li>
+<li>Tekan <em>Cetak atau simpan PDF</em>. Di jendela cetak, pilih printer atau <em>Simpan sebagai PDF</em>, lalu pastikan ukuran kertas sama dan skala 100%.</li>
+<li>Untuk dibagikan lewat WhatsApp atau media sosial, tekan <em>Unduh gambar (PNG)</em>.</li>
+</ol></section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Apakah cuti bersama 2027 untuk ASN sudah pasti?", "Kalender ini mengikuti SKB 3 Menteri tentang hari libur nasional dan cuti bersama 2027. Untuk ASN, cuti bersama ditetapkan lagi dengan Keputusan Presiden. Bila ada perubahan, kalender ini akan disesuaikan."),
+        ("Apakah kalender ini memuat tanggal Hijriah?", "Belum. Tanggal Hijriah di Indonesia bisa berbeda satu hari tergantung hasil rukyat dan sidang isbat, jadi kalender ini hanya menandai hari besar yang tanggalnya sudah ditetapkan pemerintah. Tanggal Hijriah dan jadwal puasa sunah ada di <a href=\"https://rahmat24434.github.io/hitungku/kalender-hijriah-2027.html\">kalender Hijriah 2027</a>."),
+        ("Apa arti pasaran di kalender?", "Pasaran adalah siklus lima hari dalam penanggalan Jawa: Legi, Pahing, Pon, Wage, dan Kliwon. Gabungan hari dan pasaran disebut weton, misalnya 1 Januari 2027 jatuh pada Jumat Pon."),
+        ("Bisakah dicetak di kertas F4 atau folio?", "Bisa. Pilih F4 di ukuran kertas, lalu pilih ukuran kertas yang sama di jendela cetak."),
+    ])}</section>
+<section><h2>Naskah dinas lainnya</h2>{daftar_isi(akar, kelompok=["Naskah dinas dan cuti ASN"], kecuali="kalender-2027/")}</section>"""
+    return {"slug": "kalender-2027/", "judul": "Kalender 2027 Siap Cetak PDF dan PNG: Setahun atau Per Bulan, Lengkap Libur | Suratku",
+            "desk": "Cetak kalender 2027 setahun dalam satu lembar atau per bulan di kertas A4 atau F4, lengkap dengan libur nasional, cuti bersama, dan pasaran Jawa. Simpan PDF atau gambar PNG, gratis.",
+            "jenis": "alat", "skrip": "kalender", "alat": alat, "isi": isi}
+
+
 TEMPLAT_HAL = [
     templat_halaman("surat-izin-tidak-masuk-kerja/", "izin-kerja", "Surat Izin Tidak Masuk Kerja: Contoh dan Buat Online | Suratku",
                     "Buat surat izin tidak masuk kerja karena sakit atau keperluan keluarga. Contoh langsung jadi, unduh PDF atau Word, gratis tanpa daftar.",
@@ -908,7 +1027,7 @@ def h_privasi(akar):
             "jenis": "artikel", "skrip": None, "alat": kepala_artikel("Privasi", "Ringkas: isian suratmu tetap di perangkatmu."), "isi": isi}
 
 
-HALAMAN = [h_beranda] + TEMPLAT_HAL + [h_kalkulator_cuti, h_terbilang, h_format, h_meterai, h_tentang, h_privasi]
+HALAMAN = [h_beranda] + TEMPLAT_HAL + [h_kalkulator_cuti, h_kalender, h_terbilang, h_format, h_meterai, h_tentang, h_privasi]
 
 
 # ---------------------------------------------------------------- kerangka
