@@ -157,10 +157,25 @@ p { margin: 0 0 1rem; }
 .kolom-isi { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 48px; }
 .catatan { padding: 14px 16px; background: var(--pita); border-left: 3px solid var(--tinta); font-size: .95rem; }
 .catatan p:last-child { margin: 0; }
-.tabel-wadah { overflow-x: auto; }
+.tabel-wadah { overflow-x: auto; margin-bottom: 1rem; }
 table.data { border-collapse: collapse; width: 100%; font-size: .95rem; }
 table.data th, table.data td { border-bottom: 1px solid var(--garis); padding: 8px 10px; text-align: left; vertical-align: top; }
 table.data th { background: var(--pita); }
+.pilih-contoh { min-height: 36px; padding: 6px 10px; font: 600 .875rem var(--sans); color: var(--teks); background: #fff; border: 1px solid var(--garis-kuat); border-radius: 8px; max-width: 100%; }
+.contoh-naskah { border-bottom: 1px solid var(--garis); }
+.contoh-naskah summary { cursor: pointer; padding: 12px 0; font-weight: 650; color: var(--tinta); }
+.contoh-naskah[open] { padding-bottom: 18px; }
+.naskah { border: 1px solid var(--garis-kuat); padding: 18px clamp(14px, 4vw, 30px); margin: 4px 0 12px; font: 1rem/1.5 Arial, Helvetica, sans-serif; }
+.naskah p, .naskah ol { margin: 0 0 .7rem; }
+.naskah .naskah-judul { text-align: center; font-weight: 700; }
+.naskah table { border-collapse: collapse; width: 100%; margin-bottom: .9rem; border-bottom: 1px solid var(--teks); }
+.naskah th, .naskah td { text-align: left; vertical-align: top; font-weight: 400; padding: 2px 0; }
+.naskah th { width: 92px; }
+.naskah td { padding-left: 12px; position: relative; }
+.naskah td::before { content: ":"; position: absolute; left: 0; }
+.naskah tr:last-child > * { padding-bottom: .7rem; }
+.naskah .naskah-ttd { margin: 1.2rem 0 0 auto; width: min(100%, 300px); }
+.naskah .naskah-ttd span { display: block; margin-top: 3rem; font-weight: 700; }
 .faq dt { font-weight: 700; margin-top: 1rem; }
 .faq dd { margin: .3rem 0 0; }
 .saudara { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
