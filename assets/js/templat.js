@@ -1,8 +1,8 @@
 // Templat Suratku: isian formulir, contoh isi, dan susunan surat (daftar blok untuk mesin.js dan docx.js).
 import {
   tanggal, hariTanggal, rentangTanggal, jumlahHari, angkaKurung, terbilangRupiah, rupiah, ribuan, bacaUang, bacaVolume,
-} from './angka.js?v=43d891d081';
-import { hariKerja, selisihBulan } from './libur.js?v=cedcd7e241';
+} from './angka.js?v=804e72992f';
+import { hariKerja, selisihBulan } from './libur.js?v=06b40adefc';
 
 // ---------------------------------------------------------------- pembantu isian
 const teks = (id, label, contoh = '', o = {}) => ({ id, label, jenis: 'teks', contoh, ...o });
@@ -843,6 +843,48 @@ export const TEMPLAT = {
   // ================================================================ naskah dinas ASN
   'nota-dinas': {
     nama: 'Nota dinas',
+    contohUtama: { id: 'persetujuan-kegiatan', nama: 'Permohonan persetujuan kegiatan' },
+    contohLain: [
+      {
+        id: 'undangan-rapat', nama: 'Undangan rapat internal',
+        nilai: {
+          kepada: 'Para Kepala Bidang dan Kepala Subbagian', dari: 'Sekretaris Dinas Komunikasi dan Informatika', tembusan: 'Kepala Dinas Komunikasi dan Informatika',
+          nomor: '003/ND/Diskominfo/I/2027', sifat: 'Segera', lampiran: '-', hal: 'Undangan rapat evaluasi kegiatan',
+          isi: 'Dalam rangka evaluasi pelaksanaan kegiatan triwulan IV Tahun 2026, kami mengundang Saudara menghadiri rapat yang akan dilaksanakan pada:\n1. Hari, tanggal: Kamis, 7 Januari 2027.\n2. Waktu: pukul 09.00 WITA sampai selesai.\n3. Tempat: Ruang Rapat Dinas Komunikasi dan Informatika.\n4. Acara: evaluasi realisasi kegiatan dan rencana kerja triwulan I Tahun 2027.\nMohon membawa data realisasi fisik dan keuangan bidang masing-masing. Apabila berhalangan hadir, mohon menugaskan pejabat atau pegawai yang membidangi.\nAtas perhatian dan kehadiran Saudara diucapkan terima kasih.',
+          pej_jabatan: 'Sekretaris', pej_nama: 'Budi Santoso, S.Sos., M.AP.', pej_pangkat: 'Pembina (IV/a)', pej_nip: '',
+        },
+      },
+      {
+        id: 'penyampaian-laporan', nama: 'Penyampaian laporan kegiatan',
+        nilai: {
+          nomor: '021/ND/Diskominfo/I/2027', hal: 'Penyampaian laporan bimbingan teknis keamanan informasi',
+          isi: 'Menindaklanjuti nota dinas Nomor 045/ND/Diskominfo/XII/2026 tentang permohonan persetujuan bimbingan teknis keamanan informasi, dengan hormat kami laporkan hal-hal sebagai berikut:\n1. Kegiatan dilaksanakan pada Kamis, 21 Januari 2027, di Aula Dinas Komunikasi dan Informatika.\n2. Peserta yang hadir berjumlah 38 dari 40 orang operator yang diundang.\n3. Peserta menyepakati penggantian kata sandi akun aplikasi paling lambat Jumat, 29 Januari 2027.\nLaporan lengkap dan daftar hadir kami sampaikan dalam lampiran.\nDemikian disampaikan, atas perhatian dan arahan Bapak diucapkan terima kasih.',
+        },
+      },
+      {
+        id: 'permintaan-data', nama: 'Permintaan data ke bidang lain',
+        nilai: {
+          kepada: 'Para Kepala Bidang', dari: 'Kepala Subbagian Perencanaan dan Keuangan', tembusan: 'Sekretaris Dinas Komunikasi dan Informatika',
+          nomor: '005/ND/Diskominfo/I/2027', sifat: 'Segera', lampiran: '1 (satu) lembar', hal: 'Permintaan data capaian kinerja Tahun 2026',
+          isi: 'Sehubungan dengan penyusunan Laporan Kinerja Tahun 2026, kami mohon bantuan Saudara menyampaikan data sebagai berikut:\n1. Realisasi indikator kinerja bidang beserta bukti dukungnya.\n2. Realisasi anggaran setiap subkegiatan.\n3. Kendala, solusi, dan rencana tindak lanjut.\nData diisi pada format terlampir dan kami harapkan sudah diterima paling lambat Jumat, 15 Januari 2027.\nAtas kerja sama Saudara diucapkan terima kasih.',
+          pej_jabatan: 'Kepala Subbagian Perencanaan dan Keuangan', pej_nama: 'Siti Aminah, S.E.', pej_pangkat: 'Penata (III/c)', pej_nip: '',
+        },
+      },
+      {
+        id: 'permohonan-barang', nama: 'Permohonan pengadaan barang',
+        nilai: {
+          kepada: 'Sekretaris Dinas Komunikasi dan Informatika', tembusan: '', nomor: '009/ND/Diskominfo/I/2027', hal: 'Permohonan pengadaan laptop',
+          isi: 'Dua unit laptop yang dipakai untuk pelayanan di Bidang Persandian dan Keamanan Informasi rusak, dan biaya perbaikannya mendekati harga unit baru. Agar pelayanan tetap berjalan, kami mohon pengadaan barang sebagai berikut:\n1. Laptop: 2 unit.\n2. Tetikus nirkabel: 2 buah.\n3. Tas laptop: 2 buah.\nPengadaan dapat dibebankan pada anggaran bidang Tahun Anggaran 2027. Hasil pemeriksaan kerusakan kami sampaikan dalam lampiran.\nDemikian disampaikan, atas perhatian dan persetujuan Bapak diucapkan terima kasih.',
+        },
+      },
+      {
+        id: 'usulan-surat-tugas', nama: 'Usulan surat tugas',
+        nilai: {
+          nomor: '012/ND/Diskominfo/I/2027', sifat: 'Segera', lampiran: '1 (satu) lembar', hal: 'Usulan penerbitan surat tugas',
+          isi: 'Menindaklanjuti undangan Dinas Komunikasi dan Informatika Provinsi tentang rapat koordinasi keamanan informasi, kami mengusulkan pegawai berikut untuk ditugaskan:\n1. Rina Kartika, S.Kom., M.T., Kepala Bidang Persandian dan Keamanan Informasi.\n2. Dimas Prasetyo, S.Kom., Pranata Komputer Ahli Pertama.\nRapat dilaksanakan pada Selasa dan Rabu, 26 dan 27 Januari 2027. Biaya perjalanan dinas dibebankan pada anggaran bidang, dan surat undangan kami lampirkan.\nApabila Bapak berkenan, kami mohon diterbitkan surat tugas. Atas perhatian dan persetujuan Bapak diucapkan terima kasih.',
+        },
+      },
+    ],
     margin: MARGIN_DINAS, marginTanpaKop: MARGIN_DINAS_POLOS, tampilan: TAMPILAN_DINAS,
     kelompok: [
       grupKopDinas(),

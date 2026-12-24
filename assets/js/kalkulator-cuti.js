@@ -1,7 +1,7 @@
 // Kalkulator cuti ASN: lama cuti dalam hari kerja (tanpa Sabtu, Minggu, libur nasional, dan cuti bersama),
 // tanggal masuk kembali, dan perkiraan sisa cuti tahunan. Hasilnya bisa dikirim ke formulir cuti.
-import { LIBUR, CAKUPAN, statusHari, hariKerja, tambahHariKerja, hariKerjaBerikut, selisihBulan, keIso, dalamCakupan } from './libur.js?v=cedcd7e241';
-import { keTanggal, tanggal, hariTanggal, angkaKurung, BULAN, HARI, isoHariKerja } from './angka.js?v=43d891d081';
+import { LIBUR, CAKUPAN, statusHari, hariKerja, tambahHariKerja, hariKerjaBerikut, selisihBulan, keIso, dalamCakupan } from './libur.js?v=06b40adefc';
+import { keTanggal, tanggal, hariTanggal, angkaKurung, BULAN, HARI, isoHariKerja } from './angka.js?v=804e72992f';
 
 const $ = (s) => document.getElementById(s);
 const KUNCI = 'suratku:kalkulator-cuti';

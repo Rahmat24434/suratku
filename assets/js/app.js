@@ -1,9 +1,9 @@
 // Antarmuka editor Suratku: formulir dibuat dari templat, pratinjau diperbarui saat mengetik,
 // lalu surat diunduh sebagai PDF atau Word, dicetak, atau disalin sebagai teks. Semua berjalan di perangkat.
-import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=02985e3f18';
+import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=94000494a6';
 import { tataLetak, keSVG, kePDF, keTeks, KERTAS, CM } from './mesin.js?v=cc5e15d029';
 import { keDocx } from './docx.js?v=e9aed2428e';
-import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan, bacaVolume } from './angka.js?v=43d891d081';
+import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan, bacaVolume } from './angka.js?v=804e72992f';
 
 const cfg = JSON.parse(document.getElementById('cfg').textContent);
 const T = TEMPLAT[cfg.templat];
@@ -301,29 +301,58 @@ function grupTampilan() {
       pil('spasi', 'Jarak baris', [['1', '1'], ['1.15', '1,15'], ['1.5', '1,5']])));
 }
 
+// Isian sebelum diganti contoh atau dikosongkan, supaya ketikan yang tertimpa bisa dikembalikan.
+let cadangan = null;
+function gantiIsian(nilai, diubah, pesan) {
+  if (Object.keys(S.diubah).length) cadangan = { nilai: S.nilai, diubah: S.diubah };
+  S.nilai = nilai; S.diubah = diubah;
+  simpan(); buatFormulir(); jadwalkan(); status(pesan);
+}
+function pakaiContoh(c) {
+  gantiIsian({ ...keadaanContoh(), ...((c && c.nilai) || {}) }, {}, c && c.nama ? 'Contoh "' + c.nama + '" dipakai.' : 'Isian diganti dengan contoh.');
+}
+const contohDari = (id) => (T.contohLain || []).find((c) => c.id === id) || T.contohUtama;
+
 function buatFormulir() {
   form.replaceChildren();
   pembungkus.length = 0;
   const atas = el('div', { class: 'form-atas' });
   const contoh = el('button', { type: 'button', class: 'tombol tombol-kecil' }, 'Isi dengan contoh');
-  contoh.addEventListener('click', () => { S.nilai = keadaanContoh(); S.diubah = {}; simpan(); buatFormulir(); jadwalkan(); status('Isian diganti dengan contoh.'); });
+  contoh.addEventListener('click', () => pakaiContoh(null));
   const kosong = el('button', { type: 'button', class: 'tombol tombol-kecil' }, 'Kosongkan isian');
   kosong.addEventListener('click', () => {
+    const baru = { ...S.nilai };
     for (const m of semuaMedan) {
-      if (m.jenis === 'teks' || m.jenis === 'area' || m.jenis === 'uang') { if (m.id !== 'kota') S.nilai[m.id] = ''; }
-      else if (m.jenis === 'barang') S.nilai[m.id] = [{ nama: '', qty: '', satuan: '', harga: '' }];
-      else if (m.jenis === 'kartu') S.nilai[m.id] = [kartuKosong(m)];
+      if (m.jenis === 'teks' || m.jenis === 'area' || m.jenis === 'uang') { if (m.id !== 'kota') baru[m.id] = ''; }
+      else if (m.jenis === 'barang') baru[m.id] = [{ nama: '', qty: '', satuan: '', harga: '' }];
+      else if (m.jenis === 'kartu') baru[m.id] = [kartuKosong(m)];
     }
-    simpan(); buatFormulir(); jadwalkan(); status('Isian dikosongkan. Bagian yang belum diisi tampil sebagai titik-titik.');
+    gantiIsian(baru, { ...S.diubah }, 'Isian dikosongkan. Bagian yang belum diisi tampil sebagai titik-titik.');
     const pertama = form.querySelector('input[type=text], textarea');
     if (pertama) pertama.focus();
   });
   atas.append(contoh, kosong);
-  (T.contohLain || []).forEach((c) => {
-    const b = el('button', { type: 'button', class: 'tombol tombol-kecil' }, 'Contoh: ' + c.nama);
-    b.addEventListener('click', () => { S.nilai = { ...keadaanContoh(), ...c.nilai }; S.diubah = {}; simpan(); buatFormulir(); jadwalkan(); status('Contoh "' + c.nama + '" dipakai.'); });
-    atas.append(b);
-  });
+  const lain = T.contohLain || [];
+  if (lain.length > 2) {
+    const s = el('select', { class: 'pilih-contoh', 'aria-label': 'Pilih contoh isi' }, el('option', { value: '' }, 'Pilih contoh isi...'), ...[T.contohUtama, ...lain].map((c) => el('option', { value: c.id }, c.nama)));
+    s.addEventListener('change', () => { if (s.value) pakaiContoh(contohDari(s.value)); });
+    contoh.hidden = true;
+    atas.prepend(s);
+  } else {
+    lain.forEach((c) => {
+      const b = el('button', { type: 'button', class: 'tombol tombol-kecil' }, 'Contoh: ' + c.nama);
+      b.addEventListener('click', () => pakaiContoh(c));
+      atas.append(b);
+    });
+  }
+  if (cadangan) {
+    const k = el('button', { type: 'button', class: 'tombol tombol-kecil' }, 'Kembalikan isian sebelumnya');
+    k.addEventListener('click', () => {
+      S.nilai = cadangan.nilai; S.diubah = cadangan.diubah; cadangan = null;
+      simpan(); buatFormulir(); jadwalkan(); status('Isian sebelumnya dikembalikan.');
+    });
+    atas.append(k);
+  }
   form.append(atas);
   for (const g of T.kelompok) {
     const fs = el('fieldset', { class: 'grup' }, el('legend', {}, g.judul));
@@ -570,6 +599,12 @@ const tombolWa = $('#kirim-wa');
 if (tombolWa) tombolWa.addEventListener('click', aksiWa);
 const pdfBawah = $('#unduh-pdf-bawah');
 if (pdfBawah) pdfBawah.addEventListener('click', (e) => aksiPdf(e.currentTarget));
+
+// tombol "Pakai contoh ini" di artikel: isi editor dengan contoh itu lalu gulir ke atas
+document.querySelectorAll('[data-contoh]').forEach((b) => b.addEventListener('click', () => {
+  pakaiContoh(contohDari(b.dataset.contoh));
+  $('.editor').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}));
 
 // ---------------------------------------------------------------- mulai
 buatFormulir();
