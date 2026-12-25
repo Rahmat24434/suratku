@@ -1,6 +1,6 @@
 # Suratku
 
-https://rahmat24434.github.io/suratku/
+https://urusanku.id/suratku/
 
 Buat surat izin kerja, surat izin sekolah, surat kuasa, surat pernyataan, surat pengunduran diri, surat permohonan cuti, surat keterangan, surat permohonan, surat undangan, kuitansi, dan nota. Pratinjau langsung, unduh PDF atau Word (.docx), cetak, atau salin teks untuk WhatsApp. Semua berjalan di peramban; isian tidak dikirim ke server.
 

@@ -104,7 +104,7 @@ function lembarTahun(o) {
     const w = l.jenis === 'libur' ? WARNA.libur : WARNA.cuti;
     s.push(`<circle cx="${x + 2.5}" cy="${y - 2.6}" r="2.2" fill="${w}"/><text x="${x + 8}" y="${y}" font-size="7.4" fill="${WARNA.teks}"><tspan font-weight="700">${dd} ${BULAN[bb - 1].slice(0, 3)}</tspan>  ${esc(l.nama)}</text>`);
   });
-  s.push(`<text x="${W / 2}" y="${H - 12}" font-size="6.2" text-anchor="middle" fill="${WARNA.abu}">Cuti bersama untuk ASN ditetapkan dengan Keputusan Presiden. ${o.pasaran ? 'Pasaran: Lg Legi, Ph Pahing, Pn Pon, Wg Wage, Kl Kliwon. ' : ''}Dibuat gratis di rahmat24434.github.io/suratku</text>`);
+  s.push(`<text x="${W / 2}" y="${H - 12}" font-size="6.2" text-anchor="middle" fill="${WARNA.abu}">Cuti bersama untuk ASN ditetapkan dengan Keputusan Presiden. ${o.pasaran ? 'Pasaran: Lg Legi, Ph Pahing, Pn Pon, Wg Wage, Kl Kliwon. ' : ''}Dibuat gratis di urusanku.id/suratku</text>`);
   return { W, H, isi: s.join('') };
 }
 
@@ -155,7 +155,7 @@ function lembarBulan(o, b) {
     const d = Number(l.t.slice(8)), w = l.jenis === 'libur' ? WARNA.libur : WARNA.cuti;
     s.push(`<circle cx="${x + 3}" cy="${y - 3}" r="2.6" fill="${w}"/><text x="${x + 10}" y="${y}" font-size="9" fill="${WARNA.teks}"><tspan font-weight="700">${HARI_PANJANG[new Date(TAHUN, b, d).getDay()]}, ${d} ${BULAN[b]}</tspan>  ${esc(l.nama)}</text>`);
   });
-  s.push(`<text x="${W / 2}" y="${H - 12}" font-size="6.5" text-anchor="middle" fill="${WARNA.abu}">Sesuai SKB 3 Menteri tentang Hari Libur Nasional dan Cuti Bersama Tahun ${TAHUN}. Cuti bersama untuk ASN ditetapkan dengan Keputusan Presiden. Dibuat gratis di rahmat24434.github.io/suratku</text>`);
+  s.push(`<text x="${W / 2}" y="${H - 12}" font-size="6.5" text-anchor="middle" fill="${WARNA.abu}">Sesuai SKB 3 Menteri tentang Hari Libur Nasional dan Cuti Bersama Tahun ${TAHUN}. Cuti bersama untuk ASN ditetapkan dengan Keputusan Presiden. Dibuat gratis di urusanku.id/suratku</text>`);
   return { W, H, isi: s.join('') };
 }
 

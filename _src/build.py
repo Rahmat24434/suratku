@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Membangun situs statis Suratku (GitHub Pages: rahmat24434.github.io/suratku/).
+"""Membangun situs statis Suratku (GitHub Pages: urusanku.id/suratku/).
 
 Jalankan dari akar repo:  python3 _src/build.py
 Bila hanya beberapa halaman yang akan diunggah, sebutkan alamatnya: python3 _src/build.py nota-dinas/ kuitansi/
@@ -9,20 +9,20 @@ Halaman dibuat dari daftar HALAMAN di bawah; aset diberi nomor versi dari isi be
 import hashlib, html, json, os, re, datetime, subprocess, sys
 
 AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITUS = "https://rahmat24434.github.io/suratku/"
+SITUS = "https://urusanku.id/suratku/"
 SAWERIA = "https://saweria.co/raditsalju"
 HARI_INI = datetime.date.today().isoformat()
 
 SAUDARA = [
-    ("https://rahmat24434.github.io/pangkatku/", "Pangkatku", "Angka kredit, SKP, rencana aksi, dan latihan uji kompetensi"),
-    ("https://rahmat24434.github.io/bendaharaku/", "Bendaharaku", "Pajak belanja, honorarium, dan perjalanan dinas"),
-    ("https://rahmat24434.github.io/cvku/", "CVku", "Buat CV ATS dan surat lamaran kerja"),
-    ("https://rahmat24434.github.io/pasfotoku/", "PasFotoku", "Ganti latar pas foto merah atau biru"),
-    ("https://rahmat24434.github.io/alatku/", "Alatku", "Kompres PDF dan foto, ubah ukuran gambar"),
-    ("https://rahmat24434.github.io/hitungku/", "Hitungku", "Kalkulator gaji, PPh 21, dan THR"),
-    ("https://rahmat24434.github.io/siapcpns/", "SiapCPNS", "Latihan soal dan simulasi CAT"),
-    ("https://rahmat24434.github.io/psikotesku/", "Psikotesku", "Latihan psikotes Kraepelin dan Pauli"),
-    ("https://rahmat24434.github.io/tanahku/", "Tanahku", "Hitung luas tanah dan satuan daerah"),
+    ("https://urusanku.id/pangkatku/", "Pangkatku", "Angka kredit, SKP, rencana aksi, dan latihan uji kompetensi"),
+    ("https://urusanku.id/bendaharaku/", "Bendaharaku", "Pajak belanja, honorarium, dan perjalanan dinas"),
+    ("https://urusanku.id/cvku/", "CVku", "Buat CV ATS dan surat lamaran kerja"),
+    ("https://urusanku.id/pasfotoku/", "PasFotoku", "Ganti latar pas foto merah atau biru"),
+    ("https://urusanku.id/alatku/", "Alatku", "Kompres PDF dan foto, ubah ukuran gambar"),
+    ("https://urusanku.id/hitungku/", "Hitungku", "Kalkulator gaji, PPh 21, dan THR"),
+    ("https://urusanku.id/siapcpns/", "SiapCPNS", "Latihan soal dan simulasi CAT"),
+    ("https://urusanku.id/psikotesku/", "Psikotesku", "Latihan psikotes Kraepelin dan Pauli"),
+    ("https://urusanku.id/tanahku/", "Tanahku", "Hitung luas tanah dan satuan daerah"),
 ]
 
 # sumber hukum yang dikutip di halaman
@@ -310,7 +310,7 @@ def isi_resign(akar):
 </ul></section>
 <section><h2>Pertanyaan umum</h2>{faq([
         ("Perlukah alasan resign ditulis?", "Tidak wajib. Kosongkan isian alasan, maka kalimat alasannya hilang dari surat."),
-        ("Surat resign juga butuh CV baru?", f"Kalau sedang menyiapkan lamaran berikutnya, CV ATS bisa dibuat di <a href=\"https://rahmat24434.github.io/cvku/\" target=\"_blank\" rel=\"noopener\">CVku</a>."),
+        ("Surat resign juga butuh CV baru?", f"Kalau sedang menyiapkan lamaran berikutnya, CV ATS bisa dibuat di <a href=\"https://urusanku.id/cvku/\" target=\"_blank\" rel=\"noopener\">CVku</a>."),
     ])}</section>"""
 
 
@@ -579,7 +579,7 @@ def isi_daftar_hadir(akar):
 <li>Tambahkan baris kosong untuk peserta yang datang tanpa tercatat.</li>
 </ul></section>
 <section><h2>Untuk SPJ kegiatan</h2>
-<p>Daftar hadir sering diminta sebagai bukti kehadiran pada SPJ honorarium narasumber dan makan minum rapat. Pajak honorarium dan pajak belanja makan minumnya bisa dihitung di <a href="https://rahmat24434.github.io/bendaharaku/" target="_blank" rel="noopener">Bendaharaku</a>, dan kuitansinya dibuat di <a href="{akar}kuitansi/">halaman kuitansi</a>.</p></section>
+<p>Daftar hadir sering diminta sebagai bukti kehadiran pada SPJ honorarium narasumber dan makan minum rapat. Pajak honorarium dan pajak belanja makan minumnya bisa dihitung di <a href="https://urusanku.id/bendaharaku/" target="_blank" rel="noopener">Bendaharaku</a>, dan kuitansinya dibuat di <a href="{akar}kuitansi/">halaman kuitansi</a>.</p></section>
 <section><h2>Pertanyaan umum</h2>{faq([
         ("Bisakah tanpa kop surat?", "Bisa. Matikan <em>Pakai kop naskah dinas</em> untuk daftar hadir acara RT, organisasi, atau kegiatan pribadi."),
         ("Berapa baris yang muat satu halaman?", "Dengan tinggi baris 1 cm di kertas A4, sekitar 18 sampai 20 baris di halaman pertama. Pilih tinggi baris 0,8 cm agar lebih banyak, atau kertas F4."),
@@ -602,7 +602,7 @@ def isi_kak(akar):
 <ul><li>Baris tanpa volume dan harga menjadi judul kelompok, misalnya <em>Belanja makanan dan minuman rapat</em> atau kode rekening. Jumlah tiap kelompok dihitung otomatis.</li>
 <li>Volume boleh ditulis seperti <em>40 orang x 2 hari</em>; angkanya dikalikan menjadi 80.</li>
 <li>Jumlah biaya dan terbilang di bagian biaya terisi sendiri. Isi pagu anggaran bila angkanya berbeda dari jumlah rincian.</li>
-<li>Untuk honorarium narasumber dan belanja makan minum, potongan pajaknya bisa dihitung di <a href="https://rahmat24434.github.io/bendaharaku/honorarium/" target="_blank" rel="noopener">Bendaharaku</a>. Uang harian dan penginapan perjalanan dinas dihitung di <a href="https://rahmat24434.github.io/bendaharaku/perjalanan-dinas/" target="_blank" rel="noopener">kalkulator perjalanan dinas</a>.</li></ul></section>
+<li>Untuk honorarium narasumber dan belanja makan minum, potongan pajaknya bisa dihitung di <a href="https://urusanku.id/bendaharaku/honorarium/" target="_blank" rel="noopener">Bendaharaku</a>. Uang harian dan penginapan perjalanan dinas dihitung di <a href="https://urusanku.id/bendaharaku/perjalanan-dinas/" target="_blank" rel="noopener">kalkulator perjalanan dinas</a>.</li></ul></section>
 <section><h2>Pertanyaan umum</h2>{faq([
         ("Apa beda KAK dan RAB?", f"KAK menjelaskan kegiatan secara utuh, sedangkan RAB hanya rincian biayanya. Bila hanya perlu tabel biaya, pakai <a href=\"{akar}rencana-anggaran-biaya/\">rencana anggaran biaya</a>."),
         ("Apakah nomenklatur program dan kegiatan boleh diketik bebas?", "Sebaiknya disalin persis dari DPA atau aplikasi perencanaan seperti SIPD, karena nomenklatur program, kegiatan, dan sub kegiatan pemerintah daerah sudah baku."),
@@ -620,7 +620,7 @@ def isi_rab(akar):
 <p>Satuan yang umum dipakai antara lain OK (orang kali), OH (orang hari), OJ (orang jam), OB (orang bulan), paket, dan eksemplar. RAB yang sama bisa dimasukkan ke <a href="{akar}kerangka-acuan-kerja/">kerangka acuan kerja</a>.</p></section>
 <section><h2>Pertanyaan umum</h2>{faq([
         ("Bagaimana menulis volume seperti 40 orang x 2 hari?", "Tulis apa adanya di kolom volume. Semua angkanya dikalikan, jadi 40 orang x 2 hari dihitung 80, dan teks aslinya tetap tampil di tabel."),
-        ("Apakah harga satuan harus mengikuti standar harga?", "Ya. Harga satuan belanja pemerintah mengikuti standar harga satuan di daerah Anda atau standar biaya masukan untuk instansi pusat. Tarif perjalanan dinas per provinsi ada di <a href=\"https://rahmat24434.github.io/bendaharaku/perjalanan-dinas/\" target=\"_blank\" rel=\"noopener\">Bendaharaku</a>."),
+        ("Apakah harga satuan harus mengikuti standar harga?", "Ya. Harga satuan belanja pemerintah mengikuti standar harga satuan di daerah Anda atau standar biaya masukan untuk instansi pusat. Tarif perjalanan dinas per provinsi ada di <a href=\"https://urusanku.id/bendaharaku/perjalanan-dinas/\" target=\"_blank\" rel=\"noopener\">Bendaharaku</a>."),
     ])}</section>"""
 
 
@@ -889,7 +889,7 @@ def h_kalender(akar):
 <section><h2>Libur panjang 2027</h2>
 <p>Rangkaian tiga hari atau lebih tanpa hari kerja, untuk kantor yang libur Sabtu dan Minggu:</p>
 <ul>{li_panjang}</ul>
-<p>Ingin libur lebih panjang? Lihat saran tanggal mengambil cuti tahunan di <a href="https://rahmat24434.github.io/hitungku/kalender-2027.html">kalender long weekend 2027 di Hitungku</a>.</p>
+<p>Ingin libur lebih panjang? Lihat saran tanggal mengambil cuti tahunan di <a href="https://urusanku.id/hitungku/kalender-2027.html">kalender long weekend 2027 di Hitungku</a>.</p>
 <p class="catatan">Cuti bersama untuk ASN ditetapkan dengan Keputusan Presiden, dan perusahaan swasta bisa menerapkannya berbeda. Periksa pengumuman instansi atau kantormu sebelum memesan tiket.</p></section>
 <section><h2>Jumlah hari kerja 2027</h2>
 <p>Hari kerja per bulan setelah dikurangi libur nasional dan cuti bersama yang jatuh pada hari kerja.</p>
@@ -904,7 +904,7 @@ def h_kalender(akar):
 </ol></section>
 <section><h2>Pertanyaan umum</h2>{faq([
         ("Apakah cuti bersama 2027 untuk ASN sudah pasti?", "Kalender ini mengikuti SKB 3 Menteri tentang hari libur nasional dan cuti bersama 2027. Untuk ASN, cuti bersama ditetapkan lagi dengan Keputusan Presiden. Bila ada perubahan, kalender ini akan disesuaikan."),
-        ("Apakah kalender ini memuat tanggal Hijriah?", "Belum. Tanggal Hijriah di Indonesia bisa berbeda satu hari tergantung hasil rukyat dan sidang isbat, jadi kalender ini hanya menandai hari besar yang tanggalnya sudah ditetapkan pemerintah. Tanggal Hijriah dan jadwal puasa sunah ada di <a href=\"https://rahmat24434.github.io/hitungku/kalender-hijriah-2027.html\">kalender Hijriah 2027</a>."),
+        ("Apakah kalender ini memuat tanggal Hijriah?", "Belum. Tanggal Hijriah di Indonesia bisa berbeda satu hari tergantung hasil rukyat dan sidang isbat, jadi kalender ini hanya menandai hari besar yang tanggalnya sudah ditetapkan pemerintah. Tanggal Hijriah dan jadwal puasa sunah ada di <a href=\"https://urusanku.id/hitungku/kalender-hijriah-2027.html\">kalender Hijriah 2027</a>."),
         ("Apa arti pasaran di kalender?", "Pasaran adalah siklus lima hari dalam penanggalan Jawa: Legi, Pahing, Pon, Wage, dan Kliwon. Gabungan hari dan pasaran disebut weton, misalnya 1 Januari 2027 jatuh pada Jumat Pon."),
         ("Bisakah dicetak di kertas F4 atau folio?", "Bisa. Pilih F4 di ukuran kertas, lalu pilih ukuran kertas yang sama di jendela cetak."),
     ])}</section>
@@ -1008,8 +1008,8 @@ def h_beranda(akar):
 <section class="isi-lebar" style="margin:0 auto"><h2>Pilih surat</h2>{daftar_isi(akar)}</section>
 <section><h2>Panduan singkat</h2>
 <p>Belum yakin susunan surat resmi yang benar? Baca <a href="{akar}format-surat-resmi/">format surat resmi dan bagian-bagiannya</a>. Untuk surat kuasa, surat pernyataan, dan kuitansi bernilai besar, cek juga <a href="{akar}meterai/">kapan surat perlu meterai Rp10.000</a>.</p>
-<p>Untuk ASN tersedia <a href="{akar}nota-dinas/">nota dinas</a>, <a href="{akar}surat-tugas/">surat tugas</a>, <a href="{akar}daftar-hadir/">daftar hadir</a>, dan <a href="{akar}formulir-cuti-asn/">formulir cuti</a> yang susunannya mengikuti Permendagri 1/2023 dan Peraturan BKN 24/2017. Untuk perencanaan kegiatan ada <a href="{akar}kerangka-acuan-kerja/">kerangka acuan kerja (KAK/TOR)</a> dan <a href="{akar}rencana-anggaran-biaya/">rencana anggaran biaya</a> yang dijumlah otomatis. Lama cuti dan tanggal masuk kembali bisa dihitung di <a href="{akar}kalkulator-cuti-asn/">kalkulator cuti ASN</a>, sedangkan angka kredit dan kenaikan pangkat ada di <a href="https://rahmat24434.github.io/pangkatku/" target="_blank" rel="noopener">Pangkatku</a>.</p>
-<p>Perlu surat lamaran kerja? Surat lamaran dan CV ATS dibuat di <a href="https://rahmat24434.github.io/cvku/" target="_blank" rel="noopener">CVku</a>, sedangkan pas foto berlatar merah atau biru bisa dibuat di <a href="https://rahmat24434.github.io/pasfotoku/" target="_blank" rel="noopener">PasFotoku</a>.</p></section>"""
+<p>Untuk ASN tersedia <a href="{akar}nota-dinas/">nota dinas</a>, <a href="{akar}surat-tugas/">surat tugas</a>, <a href="{akar}daftar-hadir/">daftar hadir</a>, dan <a href="{akar}formulir-cuti-asn/">formulir cuti</a> yang susunannya mengikuti Permendagri 1/2023 dan Peraturan BKN 24/2017. Untuk perencanaan kegiatan ada <a href="{akar}kerangka-acuan-kerja/">kerangka acuan kerja (KAK/TOR)</a> dan <a href="{akar}rencana-anggaran-biaya/">rencana anggaran biaya</a> yang dijumlah otomatis. Lama cuti dan tanggal masuk kembali bisa dihitung di <a href="{akar}kalkulator-cuti-asn/">kalkulator cuti ASN</a>, sedangkan angka kredit dan kenaikan pangkat ada di <a href="https://urusanku.id/pangkatku/" target="_blank" rel="noopener">Pangkatku</a>.</p>
+<p>Perlu surat lamaran kerja? Surat lamaran dan CV ATS dibuat di <a href="https://urusanku.id/cvku/" target="_blank" rel="noopener">CVku</a>, sedangkan pas foto berlatar merah atau biru bisa dibuat di <a href="https://urusanku.id/pasfotoku/" target="_blank" rel="noopener">PasFotoku</a>.</p></section>"""
     return {"slug": "", "judul": "Suratku: Buat Surat Izin, Kuasa, Nota Dinas, dan Kuitansi Online Gratis",
             "desk": "Buat surat izin kerja, surat kuasa, surat pernyataan, nota dinas, surat tugas, formulir cuti PNS, daftar hadir, kuitansi, dan nota. Pratinjau langsung, unduh PDF atau Word, gratis.",
             "jenis": "situs", "skrip": "beranda", "alat": alat, "isi": isi}
