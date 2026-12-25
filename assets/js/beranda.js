@@ -1,7 +1,7 @@
 // Beranda: tampilkan contoh surat sungguhan (dibuat oleh mesin yang sama dengan editor) di dalam map.
-import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=94000494a6';
-import { tataLetak, keSVG, CM } from './mesin.js?v=cc5e15d029';
-import { isoHariIni, isoHariKerja } from './angka.js?v=804e72992f';
+import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=a782f2b560';
+import { tataLetak, keSVG, CM } from './mesin.js?v=588f899cf4';
+import { isoHariIni, isoHariKerja } from './angka.js?v=6cc7b863f8';
 
 const wadah = document.getElementById('contoh-surat');
 const tombol = document.querySelectorAll('[data-contoh]');

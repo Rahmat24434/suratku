@@ -1,7 +1,7 @@
 // Hari libur nasional dan cuti bersama untuk kalkulator cuti dan formulir cuti ASN.
 // Desember 2026: Keppres 42/2025 (cuti bersama ASN 2026). Tahun 2027: SKB Menteri Agama, Menteri Ketenagakerjaan,
 // dan Menteri PANRB Nomor 1205, 3, dan 2 Tahun 2026. Cuti bersama ASN 2027 ditetapkan lagi dengan Keputusan Presiden.
-import { keTanggal } from './angka.js?v=804e72992f';
+import { keTanggal } from './angka.js?v=6cc7b863f8';
 
 export const LIBUR = [
   { t: '2026-12-24', jenis: 'cuti', nama: 'Cuti bersama Natal' },

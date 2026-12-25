@@ -1,9 +1,9 @@
 // Antarmuka editor Suratku: formulir dibuat dari templat, pratinjau diperbarui saat mengetik,
 // lalu surat diunduh sebagai PDF atau Word, dicetak, atau disalin sebagai teks. Semua berjalan di perangkat.
-import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=94000494a6';
-import { tataLetak, keSVG, kePDF, keTeks, KERTAS, CM } from './mesin.js?v=cc5e15d029';
-import { keDocx } from './docx.js?v=e9aed2428e';
-import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan, bacaVolume } from './angka.js?v=804e72992f';
+import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=a782f2b560';
+import { tataLetak, keSVG, kePDF, keTeks, KERTAS, CM } from './mesin.js?v=588f899cf4';
+import { keDocx } from './docx.js?v=7a080f4e4f';
+import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan, bacaVolume } from './angka.js?v=6cc7b863f8';
 
 const cfg = JSON.parse(document.getElementById('cfg').textContent);
 const T = TEMPLAT[cfg.templat];
@@ -365,6 +365,8 @@ function buatFormulir() {
 }
 
 function perbaruiTampil() {
+  const pk = T.kertasKhusus && document.getElementById('t-kertas'); // lembar label punya ukuran sendiri
+  if (pk) pk.closest('.medan').hidden = !!T.kertasKhusus(S.nilai);
   for (const [w, m] of pembungkus) if (m.tampil) w.hidden = !m.tampil(S.nilai);
 }
 
@@ -490,11 +492,11 @@ const wadahPratinjau = $('#pratinjau');
 const infoPratinjau = $('#info-pratinjau');
 let jadwal = 0, hasilTerakhir = null;
 function opsiTata() {
-  const m = marginTemplat(T, S.nilai), tm = S.tampilan;
-  return { kertas: tm.kertas, huruf: tm.huruf, ukuran: tm.ukuran, spasi: tm.spasi, margin: { atas: m.atas * CM, kanan: m.kanan * CM, bawah: m.bawah * CM, kiri: m.kiri * CM } };
+  const tm = S.tampilan, m = marginTemplat(T, S.nilai, tm), khusus = T.kertasKhusus ? T.kertasKhusus(S.nilai) : null;
+  return { ukuranKertas: khusus, kertas: tm.kertas, huruf: tm.huruf, ukuran: tm.ukuran, spasi: tm.spasi, margin: { atas: m.atas * CM, kanan: m.kanan * CM, bawah: m.bawah * CM, kiri: m.kiri * CM } };
 }
 function susun() {
-  const dok = T.susun(S.nilai, S.gambar);
+  const dok = T.susun(S.nilai, { ...S.gambar, kertas: S.tampilan.kertas });
   return { dok, opsi: opsiTata() };
 }
 function jadwalkan() {
@@ -506,10 +508,11 @@ function render() {
   const res = tataLetak(dok, opsi);
   hasilTerakhir = { dok, opsi, res };
   wadahPratinjau.innerHTML = res.pages.map((_, i) => `<div class="lembar">${keSVG(res, i, T.nama + ', halaman ' + (i + 1) + ' dari ' + res.pages.length)}</div>`).join('');
-  const kertas = KERTAS[opsi.kertas] || KERTAS.A4;
+  const kertas = opsi.ukuranKertas || KERTAS[opsi.kertas] || KERTAS.A4;
   let info = res.pages.length + ' halaman ' + kertas.nama.split(' (')[0];
   if (res.pages.length > 1 && cfg.templat === 'formulir-cuti') info += '. Agar muat satu halaman, pilih kertas F4 atau persingkat isian.';
   else if (res.pages.length > 1 && !T.banyakHalaman && !/^(kuitansi|nota)$/.test(cfg.templat)) info += '. Agar muat satu halaman, coba huruf 11 pt atau jarak baris 1.';
+  if (dok.info) info += '. ' + dok.info;
   if (dok.meterai) info += '. Jumlahnya di atas Rp5.000.000, jadi kuitansi ini perlu meterai Rp10.000.';
   infoPratinjau.textContent = info;
 }

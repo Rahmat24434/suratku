@@ -120,6 +120,10 @@ DAFTAR = {
         ("surat-permohonan/", "permohonan", "Surat permohonan", "Izin tempat, magang, bantuan"),
         ("surat-undangan/", "undangan", "Surat undangan", "Rapat warga dan acara organisasi"),
     ],
+    "Sekolah, kuliah, dan undangan": [
+        ("cover-makalah/", "cover-makalah", "Cover makalah", "Makalah kuliah, sekolah, dan laporan"),
+        ("label-undangan/", "label-undangan", "Label undangan 103 dan 121", "Tempel daftar nama, langsung siap cetak"),
+    ],
     "Naskah dinas dan cuti ASN": [
         ("nota-dinas/", "nota-dinas", "Nota dinas", "Kepala naskah sesuai Permendagri 1/2023"),
         ("telaahan-staf/", "telaahan-staf", "Telaahan staf", "Persoalan sampai saran, enam bagian"),
@@ -138,6 +142,7 @@ DAFTAR = {
     "Uang dan jual beli": [
         ("kuitansi/", "kuitansi", "Kuitansi", "Terbilang dan meterai otomatis"),
         ("nota/", "nota", "Nota penjualan", "Total dan terbilang dihitung sendiri"),
+        ("invoice/", "invoice", "Invoice atau surat tagihan", "Jatuh tempo, PPN, dan rekening tujuan"),
         ("terbilang/", None, "Terbilang rupiah", "Angka jadi tulisan, siap disalin"),
     ],
 }
@@ -406,6 +411,73 @@ def isi_nota(akar):
 <section><h2>Pertanyaan umum</h2>{faq([
         ("Bisakah dicetak di printer kasir?", "Nota ini untuk kertas biasa: A4, F4, Letter, atau A5. Printer kasir 58 atau 80 mm memerlukan desain struk yang berbeda."),
         ("Apakah total dihitung otomatis?", "Ya. Jumlah per barang, total, potongan, biaya lain, dan terbilang dihitung otomatis saat kamu mengetik."),
+    ])}</section>"""
+
+
+def isi_invoice(akar):
+    return f"""
+<section><h2>Isi invoice yang lengkap</h2>
+<ul>
+<li>Nama usaha, alamat, dan kontak yang bisa dihubungi.</li>
+<li>Nama pelanggan yang ditagih, kalau perlu dengan nama bagian keuangannya.</li>
+<li>Nomor invoice yang berurutan, tanggal, dan jatuh tempo.</li>
+<li>Uraian barang atau jasa, banyak, harga satuan, dan jumlah.</li>
+<li>Total yang harus dibayar serta rekening tujuannya.</li>
+</ul></section>
+<section><h2>Cara membuat nomor invoice</h2>
+<p>Yang penting berurutan dan tidak ada nomor kembar. Pola yang umum: <strong>INV/2026/12/001</strong>, yaitu tahun, bulan, lalu nomor urut. Kalau pelanggan membatalkan pesanan, nomor lamanya tetap dicatat sebagai batal, jangan dipakai lagi untuk tagihan lain.</p></section>
+<section><h2>Tentang PPN di invoice</h2>
+<p>PPN hanya boleh dipungut oleh Pengusaha Kena Pajak. Sejak 2025 tarifnya 12%, tetapi untuk barang dan jasa selain barang mewah dasar pengenaannya 11/12 dari harga jual. Hasilnya sama dengan 11% dari harga. Invoice ini tidak menggantikan faktur pajak, yang tetap dibuat lewat Coretax.</p>
+<p>Belum PKP? Pilih <strong>Tanpa PPN</strong>. Untuk bendahara pemerintah yang memungut pajak, hitungannya ada di <a href="https://urusanku.id/bendaharaku/">Bendaharaku</a>.</p></section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Apa bedanya invoice, nota, dan kuitansi?", f'Invoice dikirim sebelum dibayar, isinya permintaan pembayaran. <a href="{akar}nota/">Nota</a> diberikan saat barang dibeli. <a href="{akar}kuitansi/">Kuitansi</a> dibuat sesudah uangnya diterima, sebagai bukti bayar.'),
+        ("Invoice perlu meterai?", f'Tagihannya sendiri umumnya tidak. Meterai Rp10.000 dipakai pada dokumen yang menyatakan penerimaan uang di atas Rp5 juta, misalnya kuitansi. Penjelasannya ada di <a href="{akar}meterai/">halaman meterai</a>.'),
+        ("Bisa dipakai pekerja lepas tanpa badan usaha?", "Bisa. Isi nama lengkapmu di Nama usaha, lalu nomor WhatsApp atau surel di kontak."),
+        ("Bagaimana menagih sisa pembayaran?", "Isi uang yang sudah diterima di Sudah dibayar. Invoice akan menampilkan sisa tagihan, dan terbilangnya mengikuti sisa itu."),
+    ])}</section>"""
+
+
+def isi_cover_makalah(akar):
+    return f"""
+<section><h2>Yang harus ada di cover makalah</h2>
+<ul>
+<li>Judul makalah, ditulis paling atas.</li>
+<li>Keterangan tugas: mata kuliah atau mata pelajaran, dan nama dosen atau gurunya.</li>
+<li>Logo kampus atau sekolah di tengah.</li>
+<li>Nama penyusun beserta NIM, NIS, atau kelas.</li>
+<li>Program studi, fakultas, nama kampus atau sekolah, kota, dan tahun.</li>
+</ul></section>
+<section><h2>Ukuran yang umum dipakai</h2>
+<p>Kertas A4, huruf Times New Roman 12 pt, judul sedikit lebih besar dan tebal, semuanya rata tengah. Batas kiri 4 cm supaya ada tempat untuk jilid, sisanya 3 cm. Bagian ini sudah diatur di sini. Kalau kampusmu punya buku pedoman, ikuti pedomannya, lalu sesuaikan di Word.</p></section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Dari mana mengambil logo kampus?", "Dari situs resmi kampus atau sekolahmu, biasanya di menu Tentang atau Unduhan. Pilih gambar yang besar supaya tidak pecah saat dicetak."),
+        ("Bagaimana menyambungnya dengan isi makalah?", 'Unduh Word, lalu lanjutkan menulis di halaman berikutnya. Atau gabungkan dua PDF lewat <a href="https://urusanku.id/alatku/gabung-pdf.html">Gabung PDF</a>.'),
+        ("Jarak antarbagiannya otomatis?", "Ya. Sisa ruang dibagi rata supaya satu halaman terisi penuh, berapa pun jumlah anggota kelompoknya."),
+        ("Bisa untuk laporan atau proposal?", "Bisa. Ubah Jenis tulisan menjadi laporan praktikum, laporan magang, atau proposal, dan sesuaikan keterangannya."),
+    ])}</section>"""
+
+
+def isi_label_undangan(akar):
+    return f"""
+<section><h2>Supaya cetakannya pas di label</h2>
+<ol>
+<li>Nyalakan <strong>Cetak garis tepi</strong>, lalu cetak satu lembar di kertas HVS biasa.</li>
+<li>Tempelkan hasilnya di belakang lembar label dan terawang ke arah lampu.</li>
+<li>Kalau garisnya meleset, isi <strong>Geser ke kanan</strong> atau <strong>Geser ke bawah</strong> dalam milimeter.</li>
+<li>Sesudah pas, matikan garis tepinya dan cetak di kertas label.</li>
+</ol>
+<p>Di jendela cetak, pilih skala <strong>100%</strong> atau <strong>Ukuran sebenarnya</strong>, bukan <em>Sesuaikan dengan halaman</em>. Itu penyebab paling sering tulisan makin ke bawah makin meleset.</p></section>
+<section><h2>Ukuran label yang umum</h2>
+<table><thead><tr><th>Nomor</th><th>Ukuran satu label</th><th>Isi per lembar</th></tr></thead><tbody>
+<tr><td>103</td><td>64 x 32 mm</td><td>12 label, 3 x 4</td></tr>
+<tr><td>121</td><td>75 x 38 mm</td><td>10 label, 2 x 5</td></tr>
+</tbody></table>
+<p>Ukuran lembar dan jarak antarlabel bisa berbeda beberapa milimeter antarmerek. Ukur dengan penggaris, dan kalau selisihnya banyak pakai pilihan <strong>Atur ukuran sendiri</strong>.</p></section>
+<section><h2>Pertanyaan umum</h2>{faq([
+        ("Daftar namanya ada di Excel, bagaimana memasukkannya?", "Pilih kolom namanya di Excel, salin, lalu tempel di kotak Nama penerima. Kalau kolom keduanya berisi alamat, salin dua kolom sekaligus."),
+        ("Bisa dicetak tanpa kertas label khusus?", "Bisa. Pilih Kertas biasa atau stiker A4/F4, nyalakan garis tepi, lalu gunting. Satu lembar A4 memuat 27 label."),
+        ("Sebagian label di lembar pertama sudah terpakai", "Isi Mulai dari label ke- dengan nomor label kosong pertama. Hitungnya dari kiri ke kanan, lalu ke bawah."),
+        ("Nama tamunya disimpan di server?", "Tidak. Daftarnya hanya ada di browser perangkat ini."),
     ])}</section>"""
 
 
@@ -948,6 +1020,15 @@ TEMPLAT_HAL = [
     templat_halaman("nota/", "nota", "Nota Online: Buat Nota Penjualan Sederhana | Suratku",
                     "Buat nota penjualan: masukkan barang, banyak, dan harga. Total, potongan, uang muka, dan terbilang dihitung otomatis. Unduh PDF atau Word.",
                     "Nota penjualan", "Masukkan barang, banyak, dan harga. Jumlah, total, dan terbilang dihitung otomatis, lalu unduh sebagai PDF atau Word.", isi_nota, wa=False),
+    templat_halaman("invoice/", "invoice", "Buat Invoice Online Gratis: PDF dan Word | Suratku",
+                    "Buat invoice atau surat tagihan: jatuh tempo, potongan, PPN 12% x 11/12, uang muka, rekening tujuan, dan terbilang otomatis. Unduh PDF atau Word, tanpa daftar.",
+                    "Invoice online", "Isi uraian dan harganya. Jatuh tempo, PPN, sisa tagihan, dan terbilang dihitung otomatis, lalu unduh sebagai PDF atau Word.", isi_invoice, wa=False),
+    templat_halaman("cover-makalah/", "cover-makalah", "Cover Makalah: Contoh dan Buat Otomatis Word, PDF | Suratku",
+                    "Buat cover makalah kuliah atau sekolah: judul, logo, dosen, nama dan NIM, sampai kampus dan tahun. Jarak otomatis pas satu halaman. Unduh Word atau PDF.",
+                    "Cover makalah", "Isi judul, dosen, dan nama kelompoknya, lalu pasang logo. Jaraknya diatur sendiri supaya pas satu halaman, tinggal unduh Word atau PDF.", isi_cover_makalah, wa=False),
+    templat_halaman("label-undangan/", "label-undangan", "Label Undangan 103 dan 121: Cetak Nama Otomatis | Suratku",
+                    "Tempel daftar nama dari Excel, langsung jadi label undangan nomor 103 atau 121 siap cetak. Tanpa mail merge, bisa digeser per milimeter, unduh PDF atau Word.",
+                    "Label undangan", "Tempel daftar nama tamu, langsung tersusun di lembar label 103 atau 121. Tidak perlu mail merge, dan letaknya bisa digeser per milimeter.", isi_label_undangan, wa=False),
     templat_halaman("nota-dinas/", "nota-dinas", "6 Contoh Nota Dinas dan Format Permendagri 1/2023 | Suratku",
                     "Contoh nota dinas persetujuan kegiatan, undangan rapat, laporan, permintaan data, pengadaan barang, dan surat tugas. Ubah isinya, unduh Word atau PDF.",
                     "Contoh nota dinas", "Pilih satu dari enam contoh isi, ubah seperlunya, lalu unduh sebagai Word atau PDF. Kepala nota dinas tersusun sesuai contoh Permendagri 1/2023.", isi_nota_dinas, wa=False),

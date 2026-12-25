@@ -1,6 +1,6 @@
 // Penulis berkas Word (.docx) Suratku. Membaca daftar blok yang sama dengan mesin.js,
 // jadi isi berkas Word sama dengan pratinjau dan PDF. Hasilnya bisa disunting di Word, WPS, atau Google Dokumen.
-import { keRun, lebar, bersihkan, dataUrlKeByte, penanda, lebarLabelKv, KERTAS, CM } from './mesin.js?v=cc5e15d029';
+import { keRun, lebar, bersihkan, dataUrlKeByte, penanda, lebarLabelKv, KERTAS, CM } from './mesin.js?v=588f899cf4';
 
 const TW = (pt) => Math.round(pt * 20); // twip
 const EMU = (pt) => Math.round(pt * 12700);
@@ -50,7 +50,7 @@ function tabel(lebarKol, baris, o = {}) {
     '<w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid>' +
     lebarKol.map((w) => `<w:gridCol w:w="${TW(w)}"/>`).join('') + '</w:tblGrid>';
   for (const r of baris) {
-    x += '<w:tr><w:trPr><w:cantSplit/>' + (r.tinggi ? `<w:trHeight w:val="${TW(r.tinggi)}" w:hRule="atLeast"/>` : '') + (r.judul ? '<w:tblHeader/>' : '') + '</w:trPr>';
+    x += '<w:tr><w:trPr><w:cantSplit/>' + (r.tinggi ? `<w:trHeight w:val="${TW(r.tinggi)}" w:hRule="${r.persis ? 'exact' : 'atLeast'}"/>` : '') + (r.judul ? '<w:tblHeader/>' : '') + '</w:trPr>';
     let ci = 0;
     for (const sel of r.sel) {
       const span = sel.span || 1;
@@ -58,6 +58,7 @@ function tabel(lebarKol, baris, o = {}) {
       ci += span;
       let tc = `<w:tcW w:w="${TW(w)}" w:type="dxa"/>` + (span > 1 ? `<w:gridSpan w:val="${span}"/>` : '');
       if (sel.vm) tc += sel.vm === 'mulai' ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>';
+      if (sel.bdr) tc += sel.bdr;
       if (sel.shd) tc += `<w:shd w:val="clear" w:color="auto" w:fill="${sel.shd}"/>`;
       if (sel.vAlign) tc += `<w:vAlign w:val="${sel.vAlign}"/>`;
       const isi = sel.xml && sel.xml.endsWith('</w:p>') ? sel.xml : (sel.xml || '') + par('', { spacing: tinggiTepat(1) });
@@ -70,7 +71,7 @@ function tabel(lebarKol, baris, o = {}) {
 
 class Penulis {
   constructor(opsi) {
-    const k = KERTAS[opsi.kertas] || KERTAS.A4;
+    const k = opsi.ukuranKertas || KERTAS[opsi.kertas] || KERTAS.A4;
     this.k = k;
     this.m = opsi.margin;
     this.CW = k.w - this.m.kiri - this.m.kanan;
@@ -292,6 +293,37 @@ class Penulis {
   grup(b) {
     const x = b.blok.filter((c) => c && typeof this[c.j] === 'function').map((c) => this[c.j](c)).join('');
     return x.replace(/<w:pPr>(?!<w:keepNext\/>)/g, '<w:pPr><w:keepNext/>').replace(/<w:p>(?!<w:pPr>)/g, '<w:p><w:pPr><w:keepNext/></w:pPr>');
+  }
+  lambang(b) {
+    if (!b.im || !b.im.w) return '';
+    const [w, h] = this.ukur(b.im, (b.lebar || 9) * CM, (b.tinggi || 4) * CM);
+    return par(this.img(b.im, w, h), { jc: JC[b.rata || 'c'], spacing: '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' });
+  }
+  // tinggi ruang memuai sudah dihitung mesin tata letak; dikurangi sedikit karena tinggi baris Word tidak persis sama
+  lentur(b) { return par('', { spacing: tinggiTepat(Math.max(this.lh, (b.tinggi || this.lh * 2) * 0.93)) }); }
+  label(b) {
+    const W = b.w * CM, H = b.h * CM, jx = b.jx * CM, jy = b.jy * CM, tinggi = this.k.h - this.m.atas - this.m.bawah;
+    const perHal = Math.max(1, Math.floor((tinggi + jy + 0.5) / (H + jy))), lebarKol = [];
+    for (let k = 0; k < b.kolom; k++) { if (k && jx > 0) lebarKol.push(jx); lebarKol.push(W); }
+    const bdr = '<w:tcBorders>' + ['top', 'left', 'bottom', 'right'].map((s) => `<w:${s} w:val="dashed" w:sz="4" w:space="0" w:color="8A929C"/>`).join('') + '</w:tcBorders>';
+    const baris = [], jm = Math.ceil(b.isi.length / b.kolom);
+    for (let r = 0; r < jm; r++) {
+      const sel = [];
+      for (let k = 0; k < b.kolom; k++) {
+        if (k && jx > 0) sel.push({ xml: par('') });
+        const i = r * b.kolom + k, br = b.isi[i] || [], s = (b.ukuran && b.ukuran[i]) || this.s;
+        sel.push({ vAlign: 'center', bdr: b.garis ? bdr : '', xml: br.map((x) => { const z = Math.max(6, s + (x.s || 0)); return par(run({ t: x.t, b: x.b }, { sz: z }), { jc: 'center', ind: `w:left="${TW(5)}" w:right="${TW(5)}"`, spacing: tinggiTepat(z * 1.18) }); }).join('') || par('') });
+      }
+      baris.push({ tinggi: H, persis: true, sel });
+    }
+    let x = '';
+    for (let h = 0; h < jm; h += perHal) {
+      if (h) x += '<w:p><w:pPr>' + tinggiTepat(1) + '</w:pPr><w:r><w:br w:type="page"/></w:r></w:p>';
+      const isi = [];
+      baris.slice(h, h + perHal).forEach((r, i) => { if (i && jy > 0) isi.push({ tinggi: jy, persis: true, sel: lebarKol.map(() => ({ xml: par('', { spacing: tinggiTepat(1) }) })) }); isi.push(r); });
+      x += tabel(lebarKol, isi);
+    }
+    return x;
   }
   potong() {
     return par('', { bdr: `<w:bottom w:val="dashed" w:sz="6" w:space="1" w:color="${ABU}"/>`, spacing: tinggiTepat(this.lh) }) + par('', { spacing: tinggiTepat(this.lh * 0.8) });

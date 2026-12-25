@@ -142,7 +142,7 @@ function gambarBaris(it, x, base, ln, s, c, rata, maxW) {
 // ---------------------------------------------------------------- tata letak
 class Tata {
   constructor(opsi) {
-    const k = KERTAS[opsi.kertas] || KERTAS.A4;
+    const k = opsi.ukuranKertas || KERTAS[opsi.kertas] || KERTAS.A4; // lembar label punya ukuran sendiri
     const m = opsi.margin || { atas: 2.5 * CM, kanan: 2.5 * CM, bawah: 2.5 * CM, kiri: 3 * CM };
     this.W = k.w; this.H = k.h;
     this.atas = m.atas; this.bawah = k.h - m.bawah; this.L = m.kiri; this.R = k.w - m.kanan; this.CW = this.R - this.L;
@@ -480,6 +480,41 @@ const PENYUSUN = {
     });
   },
 
+  // gambar berdiri sendiri, misalnya logo di sampul (b.tinggi dan b.lebar maksimum dalam cm)
+  lambang(T, b) {
+    const g = ukurGambar(b.im, (b.lebar || 9) * CM, (b.tinggi || 4) * CM);
+    if (!g) return [];
+    const x = b.rata === 'l' ? T.L : b.rata === 'r' ? T.R - g.w : T.L + (T.CW - g.w) / 2;
+    return [{ h: g.h, it: [{ k: 'i', x, y: 0, w: g.w, h: g.h, im: b.im }] }];
+  },
+
+  // ruang yang memuai mengisi sisa halaman (b.bagi: bobot, b.min: paling sedikit berapa baris)
+  lentur(T, b) { return [{ h: 0, it: [], gap: true, lentur: b }]; },
+
+  // lembar label: b.kolom label per baris, b.w x b.h (cm), jarak b.jx dan b.jy (cm). b.isi: daftar label, tiap label daftar {t, b, s}
+  label(T, b) {
+    const W = b.w * CM, H = b.h * CM, padX = 6, padY = 3, rows = [];
+    b.ukuran = [];
+    for (let i = 0; i < b.isi.length; i += b.kolom) {
+      const it = [];
+      for (let k = 0; k < b.kolom; k++) {
+        const x = T.L + k * (W + b.jx * CM), br = b.isi[i + k];
+        if (b.garis) it.push({ k: 'r', x, y: 0, w: W, h: H, st: ABU, lw: 0.4, d: [2, 2] });
+        if (!br || !br.length) { b.ukuran.push(T.s); continue; }
+        let s = T.s, g;
+        for (;; s -= 0.5) {
+          g = gabung(br.flatMap((r) => { const z = Math.max(6, s + (r.s || 0)); return T.paragraf([{ t: r.t, b: r.b }], { x: x + padX, w: W - 2 * padX, rata: 'c', s: z, lh: z * 1.18 }); }));
+          if (g.h <= H - 2 * padY || s <= 6) break;
+        }
+        b.ukuran.push(s);
+        g.it.forEach((z) => it.push(geser(z, (H - g.h) / 2)));
+      }
+      rows.push({ h: H, it });
+      if (b.jy > 0) rows.push({ h: b.jy * CM, it: [], gap: true });
+    }
+    return rows;
+  },
+
   // grup: beberapa blok disatukan supaya tidak terpisah halaman (misalnya tempat, tanggal, dan tanda tangan)
   grup(T, b) {
     const rows = [];
@@ -563,6 +598,12 @@ export function tataLetak(dok, opsi) {
     const fn = PENYUSUN[b.j];
     if (!fn) continue;
     rows.push(...fn(T, b));
+  }
+  // ruang memuai: sisa tinggi satu halaman dibagi menurut bobotnya
+  const len = rows.filter((r) => r.lentur);
+  if (len.length) {
+    const sisa = T.bawah - T.atas - rows.reduce((a, r) => a + r.h, 0) - 1, bobot = len.reduce((a, r) => a + (r.lentur.bagi || 1), 0);
+    len.forEach((r) => { r.h = Math.max(T.lh * (r.lentur.min == null ? 1 : r.lentur.min), sisa * (r.lentur.bagi || 1) / bobot); r.lentur.tinggi = r.h; });
   }
   const pages = [];
   let page = null, y = 0;
@@ -774,7 +815,8 @@ export function keTeks(dok) {
         baris.slice(1).forEach((x) => tambah('   ' + x));
       });
     } else if (b.j === 'daftar') b.butir.forEach((x, i) => tambah((b.gaya === 'titik' ? '-' : penanda(b.gaya, i + (b.mulai || 0))) + ' ' + teksRun(x)));
-    else if (b.j === 'garis') tambah('');
+    else if (b.j === 'garis' || b.j === 'lentur') tambah('');
+    else if (b.j === 'label') b.isi.forEach((x) => { if (x && x.length) { x.forEach((r) => tambah(r.t)); tambah(''); } });
     else if (b.j === 'kisi') b.baris.forEach((r) => {
       const sel = r.sel.filter((c) => c.vm !== 'lanjut').map((c) => (c.centang ? 'v' : c.ttd ? [...(c.ttd.atas || []), c.ttd.nama || '', ...(c.ttd.bawah || [])].filter(Boolean).join(' / ') : teksRun(c.isi).replace(/\n/g, ' '))).filter((t) => t.trim());
       if (sel.length) tambah(sel.join(' | '));

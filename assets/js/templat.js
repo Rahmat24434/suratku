@@ -1,8 +1,8 @@
 // Templat Suratku: isian formulir, contoh isi, dan susunan surat (daftar blok untuk mesin.js dan docx.js).
 import {
   tanggal, hariTanggal, rentangTanggal, jumlahHari, angkaKurung, terbilangRupiah, rupiah, ribuan, bacaUang, bacaVolume,
-} from './angka.js?v=804e72992f';
-import { hariKerja, selisihBulan } from './libur.js?v=06b40adefc';
+} from './angka.js?v=6cc7b863f8';
+import { hariKerja, selisihBulan, keIso } from './libur.js?v=335d97910d';
 
 // ---------------------------------------------------------------- pembantu isian
 const teks = (id, label, contoh = '', o = {}) => ({ id, label, jenis: 'teks', contoh, ...o });
@@ -126,6 +126,23 @@ const grupPenandaTangan = (c) => ({
 const MARGIN = { atas: 2.5, kanan: 2.5, bawah: 2.5, kiri: 3 };
 const MARGIN_KOP = { atas: 1.5, kanan: 2.5, bawah: 2.5, kiri: 3 };
 const MARGIN_RAPAT = { atas: 1.5, kanan: 2, bawah: 1.5, kiri: 2 };
+
+// ---------------------------------------------------------------- lembar label (semua ukuran dalam cm)
+const cmDari = (x, cadangan) => { const n = parseFloat(String(x == null ? '' : x).replace(',', '.')); return isFinite(n) ? n : cadangan; };
+const LEBAR_KERTAS = { A4: [21, 29.7], F4: [21.5, 33], Letter: [21.59, 27.94], A5: [14.8, 21] };
+export function lembarLabel(v, tm) {
+  const gx = cmDari(v.geser_x, 0) / 10, gy = cmDari(v.geser_y, 0) / 10;
+  if (v.jenis === 'polos') {
+    const [w, h] = LEBAR_KERTAS[(tm && tm.kertas) || 'A4'] || LEBAR_KERTAS.A4, lw = 6.4, lh = 3.2, kolom = Math.max(1, Math.floor((w - 0.8) / lw)), baris = Math.max(1, Math.floor((h - 0.8) / lh));
+    return { lw, lh, kolom, baris, jx: 0, jy: 0, kiri: Math.max(0, (w - kolom * lw) / 2 + gx), atas: Math.max(0, (h - baris * lh) / 2 + gy) };
+  }
+  if (v.jenis === 'sendiri') {
+    const n = (k, c, a, b) => Math.min(b, Math.max(a, cmDari(v['l_' + k], c)));
+    return { kw: n('kw', 21, 3, 60), kh: n('kh', 16.5, 3, 60), lw: n('lw', 6.4, 1, 60), lh: n('lh', 3.2, 0.8, 60), kolom: Math.round(n('kolom', 3, 1, 12)), baris: Math.round(n('baris', 4, 1, 40)), kiri: n('kiri', 0.5, 0, 20), atas: n('atas', 0.5, 0, 20), jx: n('jx', 0.3, 0, 10), jy: n('jy', 0.3, 0, 10) };
+  }
+  const L = v.jenis === '121' ? { kw: 16.5, kh: 21, lw: 7.5, lh: 3.8, kolom: 2, baris: 5, jx: 0.3, jy: 0.3, kiri: 0.6, atas: 0.4 } : { kw: 21, kh: 16.5, lw: 6.4, lh: 3.2, kolom: 3, baris: 4, jx: 0.3, jy: 0.3, kiri: 0.6, atas: 0.5 };
+  return { ...L, kiri: Math.max(0, L.kiri + gx), atas: Math.max(0, L.atas + gy) };
+}
 
 // ---------------------------------------------------------------- naskah dinas (susunan mengikuti Permendagri 1/2023)
 const MARGIN_DINAS = { atas: 1.5, kanan: 2, bawah: 2, kiri: 3 };
@@ -840,6 +857,125 @@ export const TEMPLAT = {
     },
   },
 
+  invoice: {
+    nama: 'Invoice',
+    margin: MARGIN_RAPAT,
+    tampilan: { ukuran: 11, spasi: 1, huruf: 'sans' },
+    kelompok: [
+      { judul: 'Yang menagih', medan: [teks('usaha', 'Nama usaha atau namamu', 'CV Banua Kreatif'), teks('usaha_alamat', 'Alamat', 'Jl. Tanjung Selatan No. 17, Murung Pudak, Tabalong'), teks('usaha_kontak', 'Telepon, surel, atau NPWP (opsional)', 'WA 0812-3456-7890, halo@contoh.id'), { id: 'logo', jenis: 'logo', label: 'Logo (opsional)' }] },
+      { judul: 'Ditagihkan kepada', medan: [teks('klien', 'Nama pelanggan atau perusahaan', 'PT Sinar Harapan Mandiri'), area('klien_alamat', 'Alamat (opsional)', 'Jl. Veteran No. 88, Banjarmasin', { baris: 2 }), teks('klien_up', 'Untuk perhatian (opsional)', 'Ibu Rina Kartika, Bagian Keuangan')] },
+      { judul: 'Nomor dan tanggal', medan: [
+        teks('nomor', 'Nomor invoice', 'INV/2026/12/001', { bantuan: 'Nomor sebaiknya berurutan dan tidak pernah dipakai dua kali.' }), tgl('tanggal', 'Tanggal invoice', 0),
+        pilih('tempo', 'Jatuh tempo', [['0', 'Saat invoice diterima'], ['7', '7 hari'], ['14', '14 hari'], ['30', '30 hari'], ['60', '60 hari'], ['tgl', 'Pilih tanggal sendiri']], '14'),
+        tgl('tempo_tgl', 'Tanggal jatuh tempo', 14, { tampil: (v) => v.tempo === 'tgl' }), teks('po', 'Nomor pesanan atau PO (opsional)', ''),
+      ] },
+      { judul: 'Rincian tagihan', medan: [
+        { id: 'barang', jenis: 'barang', label: 'Barang atau jasa', labelKolom: { nama: 'Uraian' }, contoh: [{ nama: 'Desain logo dan panduan pemakaian', qty: '1', satuan: 'paket', harga: '1500000' }, { nama: 'Pengelolaan media sosial, Desember 2026', qty: '1', satuan: 'bulan', harga: '2000000' }, { nama: 'Cetak brosur A5 dua sisi', qty: '500', satuan: 'lembar', harga: '900' }] },
+        uang('diskon', 'Potongan harga (opsional)', ''), uang('biaya', 'Ongkos kirim atau biaya lain (opsional)', ''),
+        pilih('ppn', 'PPN', [['tidak', 'Tanpa PPN'], ['ya', 'Tambahkan PPN (12% dari 11/12 harga)']], 'tidak', { bantuan: 'Hanya Pengusaha Kena Pajak yang boleh memungut PPN, dan wajib membuat faktur pajak.' }),
+        uang('dp', 'Sudah dibayar atau uang muka (opsional)', ''), centang('terbilang', 'Tulis jumlah dengan huruf (terbilang)', true),
+      ] },
+      { judul: 'Cara membayar', medan: [area('bayar', 'Rekening tujuan, satu keterangan per baris', 'Bank: Bank Contoh\nNomor rekening: 000-000-0000\nAtas nama: CV Banua Kreatif', { baris: 3 }), area('catatan', 'Catatan (opsional)', 'Cantumkan nomor invoice pada keterangan transfer.', { baris: 2 })] },
+      { judul: 'Penanda tangan', medan: [teks('kota', 'Kota', 'Tanjung'), teks('penagih', 'Nama', 'Dewi Lestari'), teks('penagih_jabatan', 'Jabatan (opsional)', 'Bagian Keuangan')] },
+      grupTtd(),
+    ],
+    susun(v, g) {
+      const rows = (v.barang || []).filter((r) => ada(r.nama) || ada(r.harga));
+      let sub = 0;
+      const isiTabel = rows.map((r, i) => {
+        const q = bacaUang(r.qty), h = bacaUang(r.harga), j = q != null && h != null ? Math.round(q * h * 100) / 100 : null;
+        if (j != null) sub += j;
+        return [String(i + 1), String(r.nama || ''), q != null ? String(q).replace('.', ',') + (ada(r.satuan) ? ' ' + r.satuan.trim() : '') : '', h != null ? uangPolos(h) : '', j != null ? uangPolos(j) : ''];
+      });
+      const diskon = bacaUang(v.diskon) || 0, biaya = bacaUang(v.biaya) || 0, dp = bacaUang(v.dp) || 0, dasar = Math.max(0, sub - diskon + biaya);
+      const ppn = v.ppn === 'ya' ? Math.floor(dasar * 11 / 12 * 0.12 + 1e-6) : 0, total = dasar + ppn, sisa = Math.max(0, total - dp), kaki = [];
+      if (diskon || biaya || ppn) kaki.push(['Jumlah', uangPolos(sub)]);
+      if (diskon) kaki.push(['Potongan', '-' + uangPolos(diskon)]);
+      if (biaya) kaki.push(['Biaya lain', uangPolos(biaya)]);
+      if (ppn) kaki.push(['PPN (12% x 11/12)', uangPolos(ppn)]);
+      kaki.push(['Total', uangPolos(total)]);
+      if (dp) kaki.push(['Sudah dibayar', '-' + uangPolos(dp)], ['Sisa tagihan', uangPolos(sisa)]);
+      const tempo = v.tempo === 'tgl' ? tanggal(v.tempo_tgl) : v.tempo === '0' ? 'saat invoice diterima' : v.tanggal ? tanggal(keIso(new Date(new Date(v.tanggal + 'T12:00:00').getTime() + Number(v.tempo || 0) * 864e5))) : '';
+      const tagih = dp ? sisa : total, bayar = bacaRincian(v.bayar);
+      const blok = [
+        { j: 'kop', logo: g.logo || null, baris: [{ t: v.usaha, ukuran: 'besar', b: true }, { t: v.usaha_alamat }, { t: v.usaha_kontak }] }, J(0.8),
+        { j: 'p', isi: [{ t: 'INVOICE', b: true }], s: 7, kw: true }, J(0.4),
+        { j: 'kepala', baris: [['Nomor', isi(v.nomor, '..........')], ['Tanggal', tanggal(v.tanggal) || '....................'], ['Jatuh tempo', [{ t: tempo || '....................', b: true }]]].concat(ada(v.po) ? [['Nomor pesanan', v.po.trim()]] : []) }, J(0.7),
+        { j: 'p', isi: 'Ditagihkan kepada:', kw: true }, { j: 'p', isi: [{ t: isi(v.klien), b: true }], kw: true },
+      ];
+      if (ada(v.klien_alamat)) blok.push({ j: 'p', isi: v.klien_alamat.trim() });
+      if (ada(v.klien_up)) blok.push({ j: 'p', isi: 'u.p. ' + v.klien_up.trim() });
+      blok.push(J(0.7), { j: 'tabel', ulangJudul: true, kolom: [{ judul: 'No.', lebar: 7, rata: 'c' }, { judul: 'Uraian', lebar: 43, rata: 'l' }, { judul: 'Banyak', lebar: 15, rata: 'c' }, { judul: 'Harga (Rp)', lebar: 17, rata: 'r' }, { judul: 'Jumlah (Rp)', lebar: 18, rata: 'r' }], baris: isiTabel.length ? isiTabel : [['', '', '', '', '']], kaki });
+      if (v.terbilang && tagih > 0) blok.push(J(0.4), { j: 'p', isi: [{ t: 'Terbilang: ', b: true }, { t: terbilangRupiah(tagih, 'kalimat'), i: true }] });
+      if (bayar.length) blok.push(J(0.8), { j: 'p', isi: [{ t: 'Pembayaran', b: true }], kw: true }, { j: 'kv', baris: bayar });
+      if (ada(v.catatan)) blok.push(J(0.5), { j: 'p', isi: 'Catatan: ' + v.catatan.trim(), s: -1 });
+      blok.push(J(), { j: 'ttd', kolom: [{ atas: [tempatTanggal(v), 'Hormat kami,'], nama: v.penagih, gambar: g.ttd, garis: true, bawah: [v.penagih_jabatan] }] });
+      return { judul: 'Invoice' + (ada(v.nomor) ? ' ' + v.nomor.trim() : ''), blok, total };
+    },
+  },
+
+  // ================================================================ sekolah dan undangan
+  'cover-makalah': {
+    nama: 'Cover makalah',
+    margin: { atas: 3.5, kanan: 3, bawah: 3, kiri: 4 },
+    tampilan: { ukuran: 12, spasi: 1.15 },
+    contohUtama: { id: 'kuliah', nama: 'Makalah kuliah' },
+    contohLain: [
+      { id: 'sekolah', nama: 'Makalah sekolah', nilai: { judul: 'Pencemaran Sungai Tabalong dan Cara Mengatasinya', jenis_teks: 'MAKALAH', keterangan: 'Disusun untuk memenuhi tugas mata pelajaran Biologi', pembimbing_label: 'Guru pembimbing', pembimbing: 'Ibu Siti Aminah, S.Pd.', penyusun: 'Ahmad Fauzi\nNur Hidayah\nRizky Maulana', kelas: 'Kelas X-2', lembaga: 'SMA Negeri 1 Contoh', kota: 'Tanjung', tahun: '2027' } },
+      { id: 'kkn', nama: 'Laporan kegiatan', nilai: { judul: 'Laporan Pelaksanaan Kuliah Kerja Nyata Desa Contoh', jenis_teks: 'LAPORAN', keterangan: 'Disusun sebagai pertanggungjawaban pelaksanaan kegiatan', pembimbing_label: 'Dosen pembimbing lapangan', pembimbing: 'Dr. Hendra Wijaya, M.Si.', penyusun: 'Kelompok 7', kelas: '', lembaga: 'LEMBAGA PENELITIAN DAN PENGABDIAN KEPADA MASYARAKAT\nUNIVERSITAS CONTOH', kota: 'BANJARMASIN', tahun: '2027' } },
+    ],
+    kelompok: [
+      { judul: 'Judul', medan: [area('judul', 'Judul makalah', 'Peran Teknologi Informasi dalam Pelayanan Publik di Desa', { baris: 2 }), centang('kapital', 'Judul dengan huruf kapital semua', true), teks('jenis_teks', 'Jenis tulisan', 'MAKALAH', { bantuan: 'Misalnya makalah, laporan praktikum, proposal, atau resensi.' }), area('keterangan', 'Keterangan tugas', 'Diajukan untuk memenuhi tugas mata kuliah Sistem Informasi Manajemen', { baris: 2 })] },
+      { judul: 'Dosen atau guru', medan: [pilih('pembimbing_label', 'Sebutan', ['Dosen pengampu', 'Dosen pembimbing', 'Dosen pembimbing lapangan', 'Guru pembimbing', 'Guru mata pelajaran'].map((x) => [x, x]), 'Dosen pengampu'), area('pembimbing', 'Nama lengkap dengan gelar', 'Dr. Hendra Wijaya, M.Kom.', { baris: 1, bantuan: 'Kalau lebih dari satu, tulis satu nama per baris.' })] },
+      { judul: 'Logo', medan: [{ id: 'logo', jenis: 'logo', label: 'Logo kampus atau sekolah' }, pilih('logo_tinggi', 'Tinggi logo', [['3.5', '3,5 cm'], ['4.5', '4,5 cm'], ['5.5', '5,5 cm']], '4.5')] },
+      { judul: 'Penyusun', medan: [area('penyusun', 'Nama penyusun, satu per baris', 'Rina Kartika; 2210512034\nAndi Saputra; 2210512041\nNurhayati; 2210512057', { baris: 4, bantuan: 'NIM atau NIS ditulis sesudah titik koma. Daftar dari Excel juga bisa ditempel.' }), teks('kelas', 'Kelas atau kelompok (opsional)', '')] },
+      { judul: 'Kampus atau sekolah', medan: [area('lembaga', 'Program studi, fakultas, dan nama kampus', 'PROGRAM STUDI TEKNIK INFORMATIKA\nFAKULTAS TEKNOLOGI INFORMASI\nUNIVERSITAS CONTOH', { baris: 3 }), teks('kota', 'Kota', 'BANJARMASIN'), teks('tahun', 'Tahun', '2027')] },
+    ],
+    susun(v, g) {
+      const tengah = (t, o = {}) => ({ j: 'p', isi: [{ t, b: o.b }], rata: 'c', s: o.s || 0 }), judul = isi(v.judul, 'JUDUL MAKALAH');
+      const orang = String(v.penyusun || '').split('\n').map((l) => l.split(/\t|;|\|/).map((x) => x.trim()).filter(Boolean)).filter((x) => x.length), lembaga = String(v.lembaga || '').split('\n').map((x) => x.trim()).filter(Boolean);
+      const blok = [tengah(v.kapital ? judul.toUpperCase() : judul, { b: true, s: 3 }), { j: 'lentur', bagi: 0.8 }];
+      if (ada(v.jenis_teks)) blok.push(tengah(v.jenis_teks.trim(), { b: true, s: 1 }), J(0.5));
+      if (ada(v.keterangan)) blok.push(tengah(v.keterangan.trim()), J(0.7));
+      if (ada(v.pembimbing)) blok.push(tengah(v.pembimbing_label + ':'), ...v.pembimbing.split('\n').filter(ada).map((x) => tengah(x.trim(), { b: true })));
+      blok.push({ j: 'lentur' });
+      if (g.logo) blok.push({ j: 'lambang', im: g.logo, tinggi: Number(v.logo_tinggi) || 4.5, lebar: 9 }, { j: 'lentur' });
+      if (orang.length) blok.push(tengah('Disusun oleh:'), J(0.3), ...orang.map((o) => tengah(o[0] + (o[1] ? ' (' + o.slice(1).join(', ') + ')' : ''), { b: true })));
+      if (ada(v.kelas)) blok.push(tengah(v.kelas.trim()));
+      blok.push({ j: 'lentur', bagi: 1.2 }, ...lembaga.map((x) => tengah(x, { b: true, s: 1 })));
+      if (ada(v.kota)) blok.push(tengah(v.kota.trim(), { b: true, s: 1 }));
+      if (ada(v.tahun)) blok.push(tengah(v.tahun.trim(), { b: true, s: 1 }));
+      return { judul: 'Cover ' + judul.replace(/\s+/g, ' ').slice(0, 60), blok, info: g.logo ? '' : 'Logo belum dipasang, unggah di bagian Logo' };
+    },
+  },
+  'label-undangan': {
+    nama: 'Label undangan',
+    banyakHalaman: true,
+    margin: (v, tm) => { const L = lembarLabel(v, tm); return { atas: L.atas, bawah: 0, kiri: L.kiri, kanan: 0 }; },
+    kertasKhusus: (v) => { const L = lembarLabel(v); return L.kw ? { w: L.kw / 2.54 * 72, h: L.kh / 2.54 * 72, nama: 'lembar label ' + String(L.kw).replace('.', ',') + ' x ' + String(L.kh).replace('.', ',') + ' cm' } : null; },
+    tampilan: { ukuran: 11, spasi: 1, huruf: 'sans' },
+    kelompok: [
+      { judul: 'Penerima', medan: [
+        area('penerima', 'Nama penerima, satu per baris', 'Bapak Ahmad Fauzi dan Keluarga\nIbu Hj. Siti Aminah; Jl. Ir. P.H.M. Noor No. 12, Tanjung\nBapak Hendra Wijaya\nRina Kartika dan Suami\nBapak Budi Santoso dan Keluarga; RT 05 Kelurahan Mabuun\nIbu Nurhayati\nTeman-teman Kelas XII IPA 2\nBapak Kepala Desa Contoh\nAndi Saputra dan Pasangan\nBapak H. Muhammad Yusuf\nIbu Dewi Lestari\nKeluarga Besar Bapak Rahman\nBapak Joko Susilo dan Keluarga\nIbu Kartini', { baris: 9, bantuan: 'Tempel saja dari Excel atau WhatsApp. Alamat ditulis sesudah titik koma, atau di kolom kedua Excel.' }),
+        teks('awal', 'Tulisan di atas nama', 'Kepada Yth.'), teks('akhir', 'Tulisan di bawah nama kalau tanpa alamat', 'di Tempat'), centang('tebal', 'Nama ditebalkan', true),
+      ] },
+      { judul: 'Kertas label', medan: [
+        pilih('jenis', 'Jenis kertas', [['103', 'Label nomor 103: 12 per lembar, 64 x 32 mm'], ['121', 'Label nomor 121: 10 per lembar, 75 x 38 mm'], ['polos', 'Kertas biasa atau stiker A4/F4, digunting sendiri'], ['sendiri', 'Atur ukuran sendiri']], '103'),
+        teks('mulai', 'Mulai dari label ke-', '1', { inputmode: 'numeric', bantuan: 'Kalau sebagian label di lembar pertama sudah terpakai.' }), centang('garis', 'Cetak garis tepi (untuk uji cetak atau digunting)', false),
+        teks('geser_x', 'Geser ke kanan (mm)', '0', { inputmode: 'numeric', bantuan: 'Isi angka minus untuk menggeser ke kiri.', tampil: (v) => v.jenis !== 'sendiri' }), teks('geser_y', 'Geser ke bawah (mm)', '0', { inputmode: 'numeric', tampil: (v) => v.jenis !== 'sendiri' }),
+        ...[['kw', 'Lebar lembar (cm)', '21'], ['kh', 'Tinggi lembar (cm)', '16,5'], ['lw', 'Lebar satu label (cm)', '6,4'], ['lh', 'Tinggi satu label (cm)', '3,2'], ['kolom', 'Jumlah label mendatar', '3'], ['baris', 'Jumlah label menurun', '4'], ['kiri', 'Jarak dari tepi kiri (cm)', '0,5'], ['atas', 'Jarak dari tepi atas (cm)', '0,5'], ['jx', 'Jarak antarlabel mendatar (cm)', '0,3'], ['jy', 'Jarak antarlabel menurun (cm)', '0,3']].map(([k, l, c]) => teks('l_' + k, l, c, { inputmode: 'decimal', tampil: (v) => v.jenis === 'sendiri' })),
+      ] },
+    ],
+    susun(v, g) {
+      const L = lembarLabel(v, { kertas: g.kertas }), lewati = Math.min(L.kolom * L.baris - 1, Math.max(0, (parseInt(v.mulai, 10) || 1) - 1));
+      const orang = String(v.penerima || '').split('\n').map((l) => l.split(/\t|;|\|/).map((x) => x.trim()).filter(Boolean)).filter((x) => x.length);
+      const daftar = Array(lewati).fill(null).concat((orang.length ? orang : [['....................']]).map((o) => [ada(v.awal) ? { t: v.awal.trim(), s: -1 } : null, { t: o[0], b: !!v.tebal, s: 1 }, o[1] ? { t: o.slice(1).join(', '), s: -1 } : ada(v.akhir) ? { t: v.akhir.trim(), s: -1 } : null].filter(Boolean)));
+      const per = L.kolom * L.baris, blok = [];
+      for (let i = 0; i < daftar.length; i += per) { if (i) blok.push({ j: 'putus' }); blok.push({ j: 'label', kolom: L.kolom, w: L.lw, h: L.lh, jx: L.jx, jy: L.jy, garis: !!v.garis, isi: daftar.slice(i, i + per) }); }
+      return { judul: 'Label undangan', blok, info: orang.length + ' nama, ' + per + ' label per lembar' };
+    },
+  },
+
   // ================================================================ naskah dinas ASN
   'nota-dinas': {
     nama: 'Nota dinas',
@@ -1474,7 +1610,8 @@ function uangPolos(n) {
 }
 
 export const BAWAAN_TAMPILAN = { kertas: 'A4', huruf: 'serif', ukuran: 12, spasi: 1.15 };
-export function marginTemplat(t, v) {
+export function marginTemplat(t, v, tm) {
+  if (typeof t.margin === 'function') return t.margin(v, tm || BAWAAN_TAMPILAN);
   if (t.marginTanpaKop && !v.kop) return t.marginTanpaKop;
   return t.margin === MARGIN_KOP && !v.kop ? MARGIN : t.margin || MARGIN;
 }

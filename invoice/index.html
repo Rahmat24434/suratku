@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buat Invoice Online Gratis: PDF dan Word | Suratku</title>
+<meta name="description" content="Buat invoice atau surat tagihan: jatuh tempo, potongan, PPN 12% x 11/12, uang muka, rekening tujuan, dan terbilang otomatis. Unduh PDF atau Word, tanpa daftar.">
+<link rel="canonical" href="https://urusanku.id/suratku/invoice/">
+<meta name="theme-color" content="#233A8E">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/img/ikon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/img/ikon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preload" href="../assets/fonts/ui/courier-prime-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/ui/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/dok/sr.woff2" as="font" type="font/woff2" crossorigin><link rel="modulepreload" href="../assets/js/mesin.js?v=acbd1ff43c">
+<link rel="stylesheet" href="../assets/css/style.css?v=548f55f842">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Suratku">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Buat Invoice Online Gratis: PDF dan Word">
+<meta property="og:description" content="Buat invoice atau surat tagihan: jatuh tempo, potongan, PPN 12% x 11/12, uang muka, rekening tujuan, dan terbilang otomatis. Unduh PDF atau Word, tanpa daftar.">
+<meta property="og:url" content="https://urusanku.id/suratku/invoice/">
+<meta property="og:image" content="https://urusanku.id/suratku/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Buat Invoice Online Gratis", "url": "https://urusanku.id/suratku/invoice/", "description": "Buat invoice atau surat tagihan: jatuh tempo, potongan, PPN 12% x 11/12, uang muka, rekening tujuan, dan terbilang otomatis. Unduh PDF atau Word, tanpa daftar.", "inLanguage": "id", "applicationCategory": "BusinessApplication", "operatingSystem": "Web, Android, iOS", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "IDR"}, "isAccessibleForFree": true}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Suratku", "item": "https://urusanku.id/suratku/"}, {"@type": "ListItem", "position": 2, "name": "Buat Invoice Online Gratis", "item": "https://urusanku.id/suratku/invoice/"}]}]</script>
+</head>
+<body>
+<a class="lewati" href="#isi-utama">Langsung ke isi</a>
+<header class="kepala-situs">
+  <a class="merek" href="../"><svg viewBox="0 0 30 34" aria-hidden="true"><path d="M3 1h17l7 7v24a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#fff" stroke="#233A8E" stroke-width="2"/><path d="M20 1v7h7" fill="none" stroke="#233A8E" stroke-width="2" stroke-linejoin="round"/><path d="M7 13h12M7 18h14M7 23h8" stroke="#233A8E" stroke-width="2" stroke-linecap="round"/><circle cx="21.5" cy="26.5" r="4.3" fill="none" stroke="#6B3FA0" stroke-width="1.8"/></svg><span>Suratku</span></a>
+  <nav class="navigasi" aria-label="Menu utama"><a href="../">Semua surat</a><a href="../nota-dinas/">Naskah dinas</a><a href="../kalkulator-cuti-asn/">Cuti ASN</a><a href="../kuitansi/">Kuitansi</a></nav>
+</header>
+<main id="isi-utama">
+
+<section class="editor" aria-labelledby="judul">
+  <div class="editor-kepala">
+    <h1 id="judul">Invoice online</h1>
+    <p class="lede">Isi uraian dan harganya. Jatuh tempo, PPN, sisa tagihan, dan terbilang dihitung otomatis, lalu unduh sebagai PDF atau Word.</p>
+  </div>
+  <form class="formulir" id="formulir" novalidate aria-label="Isian surat"><noscript><p class="catatan">Editor surat memerlukan JavaScript. Aktifkan JavaScript di peramban lalu muat ulang halaman ini.</p></noscript></form>
+  <div class="panggung" id="panggung">
+    <div class="map"><div class="map-isi" id="pratinjau" aria-label="Pratinjau surat"></div></div>
+    <p class="info-pratinjau" id="info-pratinjau"></p>
+    <div class="aksi">
+      <button type="button" class="tombol tombol-utama" id="unduh-pdf">Unduh PDF</button>
+      <button type="button" class="tombol" id="unduh-word">Unduh Word</button>
+      <button type="button" class="tombol" id="cetak">Cetak</button>
+      <button type="button" class="tombol" id="salin">Salin teks</button>
+      
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <aside class="dukung" id="dukung" hidden>
+      <p>Suratku gratis dan tanpa iklan. Kalau alat ini membantu, dukung lewat Saweria supaya tetap bisa dipakai semua orang.</p>
+      <a class="tombol tombol-kecil" href="https://saweria.co/raditsalju" target="_blank" rel="noopener">Dukung di Saweria</a>
+    </aside>
+  </div>
+</section>
+<div class="bilah-bawah"><a class="tombol" href="#panggung">Lihat pratinjau</a><button type="button" class="tombol tombol-utama" id="unduh-pdf-bawah">Unduh PDF</button></div>
+<dialog class="dialog" id="dialog-ttd" aria-labelledby="judul-ttd">
+  <h2 id="judul-ttd">Gambar tanda tangan</h2>
+  <p>Tanda tangani kotak di bawah dengan jari atau tetikus. Garis putus-putus hanya panduan dan tidak ikut tercetak.</p>
+  <canvas class="papan" id="papan" aria-label="Kotak untuk menggambar tanda tangan"></canvas>
+  <div class="deret">
+    <div class="tinta-pilih" role="radiogroup" aria-label="Warna tinta">
+      <label><input type="radio" name="tinta" value="#1D2F7A" checked> Biru</label>
+      <label><input type="radio" name="tinta" value="#16181D"> Hitam</label>
+    </div>
+    <div class="deret">
+      <button type="button" class="tombol tombol-kecil" id="papan-hapus">Ulangi</button>
+      <button type="button" class="tombol tombol-kecil" id="papan-batal">Batal</button>
+      <button type="button" class="tombol tombol-kecil tombol-utama" id="papan-pakai">Pakai tanda tangan</button>
+    </div>
+  </div>
+</dialog>
+<div id="area-cetak" aria-hidden="true"></div>
+<div class="isi">
+
+<section><h2>Isi invoice yang lengkap</h2>
+<ul>
+<li>Nama usaha, alamat, dan kontak yang bisa dihubungi.</li>
+<li>Nama pelanggan yang ditagih, kalau perlu dengan nama bagian keuangannya.</li>
+<li>Nomor invoice yang berurutan, tanggal, dan jatuh tempo.</li>
+<li>Uraian barang atau jasa, banyak, harga satuan, dan jumlah.</li>
+<li>Total yang harus dibayar serta rekening tujuannya.</li>
+</ul></section>
+<section><h2>Cara membuat nomor invoice</h2>
+<p>Yang penting berurutan dan tidak ada nomor kembar. Pola yang umum: <strong>INV/2026/12/001</strong>, yaitu tahun, bulan, lalu nomor urut. Kalau pelanggan membatalkan pesanan, nomor lamanya tetap dicatat sebagai batal, jangan dipakai lagi untuk tagihan lain.</p></section>
+<section><h2>Tentang PPN di invoice</h2>
+<p>PPN hanya boleh dipungut oleh Pengusaha Kena Pajak. Sejak 2025 tarifnya 12%, tetapi untuk barang dan jasa selain barang mewah dasar pengenaannya 11/12 dari harga jual. Hasilnya sama dengan 11% dari harga. Invoice ini tidak menggantikan faktur pajak, yang tetap dibuat lewat Coretax.</p>
+<p>Belum PKP? Pilih <strong>Tanpa PPN</strong>. Untuk bendahara pemerintah yang memungut pajak, hitungannya ada di <a href="https://urusanku.id/bendaharaku/">Bendaharaku</a>.</p></section>
+<section><h2>Pertanyaan umum</h2><dl class="faq"><dt>Apa bedanya invoice, nota, dan kuitansi?</dt><dd>Invoice dikirim sebelum dibayar, isinya permintaan pembayaran. <a href="../nota/">Nota</a> diberikan saat barang dibeli. <a href="../kuitansi/">Kuitansi</a> dibuat sesudah uangnya diterima, sebagai bukti bayar.</dd><dt>Invoice perlu meterai?</dt><dd>Tagihannya sendiri umumnya tidak. Meterai Rp10.000 dipakai pada dokumen yang menyatakan penerimaan uang di atas Rp5 juta, misalnya kuitansi. Penjelasannya ada di <a href="../meterai/">halaman meterai</a>.</dd><dt>Bisa dipakai pekerja lepas tanpa badan usaha?</dt><dd>Bisa. Isi nama lengkapmu di Nama usaha, lalu nomor WhatsApp atau surel di kontak.</dd><dt>Bagaimana menagih sisa pembayaran?</dt><dd>Isi uang yang sudah diterima di Sudah dibayar. Invoice akan menampilkan sisa tagihan, dan terbilangnya mengikuti sisa itu.</dd></dl></section><section><h2>Surat lainnya</h2><div class="kolom-isi"><div><h3>Izin dan pekerjaan</h3><ul class="daftar-isi"><li><a href="../surat-izin-tidak-masuk-kerja/"><span class="nama">Surat izin tidak masuk kerja</span><span class="titik" aria-hidden="true"></span><span class="ket">Sakit atau keperluan keluarga</span></a></li><li><a href="../surat-izin-sekolah/"><span class="nama">Surat izin sekolah</span><span class="titik" aria-hidden="true"></span><span class="ket">Dari orang tua untuk wali kelas</span></a></li><li><a href="../surat-permohonan-cuti/"><span class="nama">Surat permohonan cuti</span><span class="titik" aria-hidden="true"></span><span class="ket">Lama cuti dihitung otomatis</span></a></li><li><a href="../surat-pengunduran-diri/"><span class="nama">Surat pengunduran diri</span><span class="titik" aria-hidden="true"></span><span class="ket">Resign dengan sopan</span></a></li></ul></div><div><h3>Urusan pribadi dan organisasi</h3><ul class="daftar-isi"><li><a href="../surat-kuasa/"><span class="nama">Surat kuasa</span><span class="titik" aria-hidden="true"></span><span class="ket">Ambil ijazah, BPKB, atau paket</span></a></li><li><a href="../surat-pernyataan/"><span class="nama">Surat pernyataan</span><span class="titik" aria-hidden="true"></span><span class="ket">Untuk lamaran kerja dan berkas</span></a></li><li><a href="../surat-keterangan/"><span class="nama">Surat keterangan</span><span class="titik" aria-hidden="true"></span><span class="ket">Kerja, domisili dari RT, dan lainnya</span></a></li><li><a href="../surat-permohonan/"><span class="nama">Surat permohonan</span><span class="titik" aria-hidden="true"></span><span class="ket">Izin tempat, magang, bantuan</span></a></li><li><a href="../surat-undangan/"><span class="nama">Surat undangan</span><span class="titik" aria-hidden="true"></span><span class="ket">Rapat warga dan acara organisasi</span></a></li></ul></div><div><h3>Sekolah, kuliah, dan undangan</h3><ul class="daftar-isi"><li><a href="../cover-makalah/"><span class="nama">Cover makalah</span><span class="titik" aria-hidden="true"></span><span class="ket">Makalah kuliah, sekolah, dan laporan</span></a></li><li><a href="../label-undangan/"><span class="nama">Label undangan 103 dan 121</span><span class="titik" aria-hidden="true"></span><span class="ket">Tempel daftar nama, langsung siap cetak</span></a></li></ul></div><div><h3>Naskah dinas dan cuti ASN</h3><ul class="daftar-isi"><li><a href="../nota-dinas/"><span class="nama">Nota dinas</span><span class="titik" aria-hidden="true"></span><span class="ket">Kepala naskah sesuai Permendagri 1/2023</span></a></li><li><a href="../telaahan-staf/"><span class="nama">Telaahan staf</span><span class="titik" aria-hidden="true"></span><span class="ket">Persoalan sampai saran, enam bagian</span></a></li><li><a href="../surat-tugas/"><span class="nama">Surat tugas</span><span class="titik" aria-hidden="true"></span><span class="ket">Dasar, pegawai yang ditugaskan, dan tugas</span></a></li><li><a href="../laporan-perjalanan-dinas/"><span class="nama">Laporan perjalanan dinas</span><span class="titik" aria-hidden="true"></span><span class="ket">Untuk kelengkapan SPJ perjalanan dinas</span></a></li><li><a href="../notula-rapat/"><span class="nama">Notula rapat</span><span class="titik" aria-hidden="true"></span><span class="ket">Pimpinan, peserta, dan hasil rapat</span></a></li><li><a href="../daftar-hadir/"><span class="nama">Daftar hadir</span><span class="titik" aria-hidden="true"></span><span class="ket">Kolom tanda tangan berselang-seling</span></a></li><li><a href="../formulir-cuti-asn/"><span class="nama">Formulir cuti ASN</span><span class="titik" aria-hidden="true"></span><span class="ket">Format Peraturan BKN 24/2017</span></a></li><li><a href="../kalkulator-cuti-asn/"><span class="nama">Kalkulator cuti ASN</span><span class="titik" aria-hidden="true"></span><span class="ket">Hari kerja, libur, dan sisa cuti</span></a></li><li><a href="../kalender-2027/"><span class="nama">Kalender 2027</span><span class="titik" aria-hidden="true"></span><span class="ket">Libur nasional dan cuti bersama, siap cetak</span></a></li></ul></div><div><h3>Perencanaan kegiatan</h3><ul class="daftar-isi"><li><a href="../kerangka-acuan-kerja/"><span class="nama">Kerangka acuan kerja (KAK/TOR)</span><span class="titik" aria-hidden="true"></span><span class="ket">Latar belakang sampai biaya, dengan RAB</span></a></li><li><a href="../rencana-anggaran-biaya/"><span class="nama">Rencana anggaran biaya (RAB)</span><span class="titik" aria-hidden="true"></span><span class="ket">Volume x harga, kelompok, dan terbilang</span></a></li></ul></div><div><h3>Uang dan jual beli</h3><ul class="daftar-isi"><li><a href="../kuitansi/"><span class="nama">Kuitansi</span><span class="titik" aria-hidden="true"></span><span class="ket">Terbilang dan meterai otomatis</span></a></li><li><a href="../nota/"><span class="nama">Nota penjualan</span><span class="titik" aria-hidden="true"></span><span class="ket">Total dan terbilang dihitung sendiri</span></a></li><li><a href="../terbilang/"><span class="nama">Terbilang rupiah</span><span class="titik" aria-hidden="true"></span><span class="ket">Angka jadi tulisan, siap disalin</span></a></li></ul></div></div></section>
+<section>
+  <h2>Alat gratis lainnya</h2>
+  <div class="saudara"><a href="https://urusanku.id/pangkatku/" target="_blank" rel="noopener"><strong>Pangkatku</strong><span>Angka kredit, SKP, rencana aksi, dan latihan uji kompetensi</span></a><a href="https://urusanku.id/bendaharaku/" target="_blank" rel="noopener"><strong>Bendaharaku</strong><span>Pajak belanja, honorarium, dan perjalanan dinas</span></a><a href="https://urusanku.id/cvku/" target="_blank" rel="noopener"><strong>CVku</strong><span>Buat CV ATS dan surat lamaran kerja</span></a><a href="https://urusanku.id/pasfotoku/" target="_blank" rel="noopener"><strong>PasFotoku</strong><span>Ganti latar pas foto merah atau biru</span></a><a href="https://urusanku.id/alatku/" target="_blank" rel="noopener"><strong>Alatku</strong><span>Kompres PDF dan foto, ubah ukuran gambar</span></a><a href="https://urusanku.id/hitungku/" target="_blank" rel="noopener"><strong>Hitungku</strong><span>Kalkulator gaji, PPh 21, dan THR</span></a><a href="https://urusanku.id/siapcpns/" target="_blank" rel="noopener"><strong>SiapCPNS</strong><span>Latihan soal dan simulasi CAT</span></a><a href="https://urusanku.id/psikotesku/" target="_blank" rel="noopener"><strong>Psikotesku</strong><span>Latihan psikotes Kraepelin dan Pauli</span></a><a href="https://urusanku.id/tanahku/" target="_blank" rel="noopener"><strong>Tanahku</strong><span>Hitung luas tanah dan satuan daerah</span></a></div>
+</section>
+</div>
+</main>
+
+<footer class="kaki">
+  <div class="kaki-dalam">
+    <div><h2>Surat</h2><ul><li><a href="../surat-izin-tidak-masuk-kerja/">Surat izin tidak masuk kerja</a></li><li><a href="../surat-izin-sekolah/">Surat izin sekolah</a></li><li><a href="../surat-permohonan-cuti/">Surat permohonan cuti</a></li><li><a href="../surat-pengunduran-diri/">Surat pengunduran diri</a></li><li><a href="../surat-kuasa/">Surat kuasa</a></li><li><a href="../surat-pernyataan/">Surat pernyataan</a></li><li><a href="../surat-keterangan/">Surat keterangan</a></li><li><a href="../surat-permohonan/">Surat permohonan</a></li><li><a href="../surat-undangan/">Surat undangan</a></li></ul></div>
+    <div><h2>Naskah dinas, cuti, dan KAK</h2><ul><li><a href="../nota-dinas/">Nota dinas</a></li><li><a href="../telaahan-staf/">Telaahan staf</a></li><li><a href="../surat-tugas/">Surat tugas</a></li><li><a href="../laporan-perjalanan-dinas/">Laporan perjalanan dinas</a></li><li><a href="../notula-rapat/">Notula rapat</a></li><li><a href="../daftar-hadir/">Daftar hadir</a></li><li><a href="../formulir-cuti-asn/">Formulir cuti ASN</a></li><li><a href="../kalkulator-cuti-asn/">Kalkulator cuti ASN</a></li><li><a href="../kalender-2027/">Kalender 2027</a></li><li><a href="../kerangka-acuan-kerja/">Kerangka acuan kerja (KAK/TOR)</a></li><li><a href="../rencana-anggaran-biaya/">Rencana anggaran biaya (RAB)</a></li></ul></div>
+    <div><h2>Uang dan panduan</h2><ul><li><a href="../kuitansi/">Kuitansi</a></li><li><a href="../nota/">Nota penjualan</a></li><li><a href="../invoice/">Invoice atau surat tagihan</a></li><li><a href="../terbilang/">Terbilang rupiah</a></li><li><a href="../format-surat-resmi/">Format surat resmi</a></li><li><a href="../meterai/">Kapan perlu meterai</a></li></ul></div>
+    <div><h2>Alat lain</h2><ul><li><a href="https://urusanku.id/pangkatku/" target="_blank" rel="noopener">Pangkatku: angka kredit, SKP, rencana aksi, dan latihan uji kompetensi</a></li><li><a href="https://urusanku.id/bendaharaku/" target="_blank" rel="noopener">Bendaharaku: pajak belanja, honorarium, dan perjalanan dinas</a></li><li><a href="https://urusanku.id/cvku/" target="_blank" rel="noopener">CVku: buat CV ATS dan surat lamaran kerja</a></li><li><a href="https://urusanku.id/pasfotoku/" target="_blank" rel="noopener">PasFotoku: ganti latar pas foto merah atau biru</a></li><li><a href="https://urusanku.id/alatku/" target="_blank" rel="noopener">Alatku: kompres PDF dan foto, ubah ukuran gambar</a></li><li><a href="https://urusanku.id/hitungku/" target="_blank" rel="noopener">Hitungku: kalkulator gaji, PPh 21, dan THR</a></li><li><a href="https://urusanku.id/siapcpns/" target="_blank" rel="noopener">SiapCPNS: latihan soal dan simulasi CAT</a></li><li><a href="https://urusanku.id/psikotesku/" target="_blank" rel="noopener">Psikotesku: latihan psikotes Kraepelin dan Pauli</a></li><li><a href="https://urusanku.id/tanahku/" target="_blank" rel="noopener">Tanahku: hitung luas tanah dan satuan daerah</a></li></ul></div>
+    <div><h2>Suratku</h2><p>Gratis, tanpa iklan, dan isianmu tetap di perangkatmu.</p><ul><li><a href="../tentang/">Tentang</a></li><li><a href="../privasi/">Privasi</a></li><li><a href="https://saweria.co/raditsalju" target="_blank" rel="noopener">Dukung di Saweria</a></li></ul></div>
+  </div>
+<p class="pembuat" style="margin:0;padding:6px 20px 26px;text-align:center;font-size:.92em">Bagian dari <a href="https://urusanku.id/">Urusanku</a>. <span style="white-space:nowrap">Created by <b>Rahmat Ridhatullah</b></span></p></footer>
+<script type="application/json" id="cfg">{"templat": "invoice", "font": "../assets/fonts/dok/", "vfont": "4116eea5de", "sw": "../sw.js"}</script>
+<script type="module" src="../assets/js/app.js?v=3f7d41eaa5"></script>
+</body>
+</html>
