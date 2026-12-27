@@ -3,9 +3,9 @@
 import {
   TEMPLAT, teks, area, tgl, pilih, centang, uang, cepat, grupTempat, grupTtd, grupKop, TITIK, ada, isi, tanpaTitik, kecilAwal, tempatTanggal,
   P, J, judulSurat, KIRI, kop, butir, tanpaSapaan, uangPolos, bacaRincian, MARGIN_KOP, MARGIN_RAPAT,
-} from './templat.js?v=0c086f1919';
-import { tanggal, hariTanggal, angkaKurung, terbilangRupiah, rupiah, bacaUang } from './angka.js?v=6cc7b863f8';
-import { keIso } from './libur.js?v=335d97910d';
+} from './templat.js?v=857dc0b157';
+import { tanggal, hariTanggal, angkaKurung, terbilangRupiah, rupiah, bacaUang } from './angka.js?v=d1a9417f25';
+import { keIso } from './libur.js?v=8d843a4e4e';
 
 // ---------------------------------------------------------------- pembantu
 const ISI_NIK = { ph: '16 angka sesuai KTP' };

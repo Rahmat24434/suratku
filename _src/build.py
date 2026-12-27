@@ -10,6 +10,7 @@ import hashlib, html, json, os, re, datetime, subprocess, sys
 
 sys.dont_write_bytecode = True
 import janji
+import lain
 
 AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITUS = "https://urusanku.id/suratku/"
@@ -60,7 +61,7 @@ def sidik_isi(b):
 
 
 # ---------------------------------------------------------------- versi modul (urut sesuai ketergantungan)
-URUT = ["metrik", "angka", "libur", "mesin", "templat", "templat-janji", "docx", "app", "beranda", "halaman-terbilang", "kalkulator-cuti", "kalender"]
+URUT = ["metrik", "angka", "libur", "mesin", "templat", "templat-janji", "templat-lain", "docx", "app", "beranda", "halaman-terbilang", "kalkulator-cuti", "kalender"]
 V = {}
 for nama in URUT:
     p = f"assets/js/{nama}.js"
@@ -115,6 +116,7 @@ DAFTAR = {
         ("surat-izin-sekolah/", "izin-sekolah", "Surat izin sekolah", "Dari orang tua untuk wali kelas"),
         ("surat-permohonan-cuti/", "cuti", "Surat permohonan cuti", "Lama cuti dihitung otomatis"),
         ("surat-pengunduran-diri/", "resign", "Surat pengunduran diri", "Resign dengan sopan"),
+        *lain.KERJA,
     ],
     "Urusan pribadi dan organisasi": [
         ("surat-kuasa/", "kuasa", "Surat kuasa", "Ambil ijazah, BPKB, atau paket"),
@@ -123,9 +125,12 @@ DAFTAR = {
         ("surat-permohonan/", "permohonan", "Surat permohonan", "Izin tempat, magang, bantuan"),
         ("surat-undangan/", "undangan", "Surat undangan", "Rapat warga dan acara organisasi"),
     ],
-    "Perjanjian dan pernyataan": janji.PERJANJIAN,
+    "Warga, RT, dan desa": lain.WARGA,
+    "Kantor, sekolah, dan organisasi": lain.KANTOR,
+    "Perjanjian dan pernyataan": janji.PERJANJIAN + lain.SOMASI,
     "Sekolah, kuliah, dan undangan": [
         ("cover-makalah/", "cover-makalah", "Cover makalah", "Makalah kuliah, sekolah, dan laporan"),
+        *lain.SEKOLAH,
         ("label-undangan/", "label-undangan", "Label undangan 103 dan 121", "Tempel daftar nama, langsung siap cetak"),
     ],
     "Naskah dinas dan cuti ASN": [
@@ -148,17 +153,31 @@ DAFTAR = {
         ("nota/", "nota", "Nota penjualan", "Total dan terbilang dihitung sendiri"),
         ("invoice/", "invoice", "Invoice atau surat tagihan", "Jatuh tempo, PPN, dan rekening tujuan"),
         *janji.USAHA,
+        *lain.TERIMA,
         ("terbilang/", None, "Terbilang rupiah", "Angka jadi tulisan, siap disalin"),
     ],
 }
 
 
-def daftar_isi(akar, kelompok=None, kecuali=None):
+# kata lain yang sering dipakai orang, untuk kolom "Cari surat" di beranda
+KATA_CARI = {
+    "surat-izin-tidak-masuk-kerja/": "sakit absen kantor", "surat-izin-sekolah/": "sakit absen siswa anak guru", "surat-pengunduran-diri/": "resign berhenti mundur keluar kerja", "surat-permohonan-cuti/": "melahirkan tahunan libur",
+    "surat-peringatan/": "sp teguran karyawan siswa", "surat-rekomendasi/": "recommendation letter referensi lpdp", "surat-perintah-lembur/": "spl overtime", "surat-kuasa/": "wakil mewakilkan bpkb ijazah",
+    "surat-pernyataan/": "bermaterai meterai belum menikah", "surat-keterangan/": "domisili kerja paklaring aktif", "surat-permohonan/": "izin bantuan proposal", "surat-undangan/": "rapat acara", "surat-pengantar-rt/": "rw kelurahan ktp kk skck nikah sktm domisili",
+    "surat-keterangan-usaha/": "sku kur bank warung umkm", "surat-keterangan-penghasilan/": "gaji orang tua kip beasiswa ukt", "surat-izin-keramaian/": "hajatan polsek polisi pesta konser", "surat-keputusan/": "sk panitia pengurus pengangkatan", "berita-acara/": "rapat ujian kejadian pemusnahan ba",
+    "surat-edaran/": "pengumuman pemberitahuan libur", "surat-balasan/": "jawaban magang pkl penelitian", "surat-pengantar/": "dokumen kiriman laporan", "surat-somasi/": "teguran tagih utang wanprestasi", "surat-perjanjian-utang-piutang/": "hutang pinjaman pinjam uang",
+    "surat-perjanjian-sewa-rumah/": "kontrak kontrakan kos ruko", "surat-jual-beli-motor/": "mobil kendaraan", "surat-permohonan-magang/": "pkl kerja praktik prakerin", "surat-izin-penelitian/": "skripsi observasi riset", "surat-panggilan-orang-tua/": "wali siswa bk",
+    "surat-pindah-sekolah/": "mutasi siswa", "surat-dispensasi/": "lomba izin siswa", "tanda-terima/": "bukti serah barang dokumen", "berita-acara-serah-terima/": "bast", "kuitansi/": "kwitansi bukti bayar", "slip-gaji/": "struk upah", "invoice/": "tagihan faktur", "kerangka-acuan-kerja/": "kak tor proposal",
+    "surat-pernyataan-ahli-waris/": "warisan meninggal", "pakta-integritas/": "fakta integritas", "surat-tugas/": "spt perintah tugas dinas",
+}
+
+
+def daftar_isi(akar, kelompok=None, kecuali=None, cari=False):
     out = []
     for judul, isi in DAFTAR.items():
         if kelompok and judul not in kelompok:
             continue
-        li = "".join(f'<li><a href="{akar}{s}"><span class="nama">{n}</span><span class="titik" aria-hidden="true"></span><span class="ket">{k}</span></a></li>'
+        li = "".join(f'<li{(" data-kata=" + chr(34) + KATA_CARI[s] + chr(34)) if cari and s in KATA_CARI else ""}><a href="{akar}{s}"><span class="nama">{n}</span><span class="titik" aria-hidden="true"></span><span class="ket">{k}</span></a></li>'
                      for s, _, n, k in isi if s != kecuali)
         out.append(f'<div><h3>{judul}</h3><ul class="daftar-isi">{li}</ul></div>')
     return '<div class="kolom-isi">' + "".join(out) + "</div>"
@@ -1065,6 +1084,7 @@ TEMPLAT_HAL = [
 
 
 TEMPLAT_HAL += janji.halaman(templat_halaman, faq)
+TEMPLAT_HAL += lain.halaman(templat_halaman, faq)
 
 
 # ---------------------------------------------------------------- halaman lain
@@ -1094,7 +1114,9 @@ def h_beranda(akar):
   </div>
 </section>"""
     isi = f"""
-<section class="isi-lebar" style="margin:0 auto"><h2>Pilih surat</h2>{daftar_isi(akar)}</section>
+<section class="isi-lebar" style="margin:0 auto"><h2>Pilih surat</h2>
+<div class="cari-surat"><label for="cari-surat">Cari surat</label><input type="search" id="cari-surat" autocomplete="off" placeholder="Contoh: magang, RT, utang, SK panitia"><p id="cari-hasil" role="status" aria-live="polite"></p></div>
+{daftar_isi(akar, cari=True)}</section>
 <section><h2>Panduan singkat</h2>
 <p>Belum yakin susunan surat resmi yang benar? Baca <a href="{akar}format-surat-resmi/">format surat resmi dan bagian-bagiannya</a>. Untuk surat kuasa, surat pernyataan, dan kuitansi bernilai besar, cek juga <a href="{akar}meterai/">kapan surat perlu meterai Rp10.000</a>.</p>
 <p>Untuk ASN tersedia <a href="{akar}nota-dinas/">nota dinas</a>, <a href="{akar}surat-tugas/">surat tugas</a>, <a href="{akar}daftar-hadir/">daftar hadir</a>, dan <a href="{akar}formulir-cuti-asn/">formulir cuti</a> yang susunannya mengikuti Permendagri 1/2023 dan Peraturan BKN 24/2017. Untuk perencanaan kegiatan ada <a href="{akar}kerangka-acuan-kerja/">kerangka acuan kerja (KAK/TOR)</a> dan <a href="{akar}rencana-anggaran-biaya/">rencana anggaran biaya</a> yang dijumlah otomatis. Lama cuti dan tanggal masuk kembali bisa dihitung di <a href="{akar}kalkulator-cuti-asn/">kalkulator cuti ASN</a>, sedangkan angka kredit dan kenaikan pangkat ada di <a href="https://urusanku.id/pangkatku/" target="_blank" rel="noopener">Pangkatku</a>.</p>
@@ -1278,7 +1300,8 @@ def halaman(fn):
     cfg = json.dumps({"templat": h.get("templat"), "font": f"{akar}assets/fonts/dok/", "vfont": V["font"], "sw": f"{akar}sw.js"}, ensure_ascii=False)
     # halaman tanpa skrip tetap memuat statistik kunjungan anonim (GoatCounter, lihat /alatku/assets/stat.js)
     # templat perjanjian dimuat lebih dulu supaya sudah terdaftar saat app.js berjalan
-    awal = f'<script type="module" src="{akar}assets/js/templat-janji.js?v={V["templat-janji"]}"></script>\n' if h.get("templat") in janji.BARU else ""
+    paket = "templat-janji" if h.get("templat") in janji.BARU else "templat-lain" if h.get("templat") in lain.BARU else ""
+    awal = f'<script type="module" src="{akar}assets/js/{paket}.js?v={V[paket]}"></script>\n' if paket else ""
     skrip = awal + f'<script type="module" src="{akar}assets/js/{h["skrip"]}.js?v={V[h["skrip"]]}"></script>' if h["skrip"] else '<script src="/alatku/assets/stat.js?v=1" async></script>'
     pramuat = (f'<link rel="preload" href="{akar}assets/fonts/dok/sr.woff2" as="font" type="font/woff2" crossorigin>'
                f'<link rel="modulepreload" href="{akar}assets/js/mesin.js?v={V["mesin"]}">') if h["skrip"] in ("app", "beranda") else ""

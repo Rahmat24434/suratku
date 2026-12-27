@@ -122,11 +122,13 @@ export function isoHariIni(geser = 0) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-// geser hari, lalu lompat ke Senin bila jatuh di Sabtu atau Minggu
+// libur nasional yang tanggalnya tetap tiap tahun
+const LIBUR_TETAP = ['1-1', '5-1', '6-1', '8-17', '12-25'];
+// geser hari, lalu lompat ke hari kerja berikutnya bila jatuh di Sabtu, Minggu, atau libur bertanggal tetap
 export function isoHariKerja(geser = 0) {
   const d = new Date();
   d.setDate(d.getDate() + geser);
-  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  while (d.getDay() === 0 || d.getDay() === 6 || LIBUR_TETAP.includes((d.getMonth() + 1) + '-' + d.getDate())) d.setDate(d.getDate() + 1);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 

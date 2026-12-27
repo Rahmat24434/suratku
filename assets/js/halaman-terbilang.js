@@ -1,5 +1,5 @@
 // Halaman terbilang: angka menjadi tulisan rupiah dalam tiga gaya, siap disalin.
-import { bacaUang, rupiah, terbilangRupiah, BATAS } from './angka.js?v=6cc7b863f8';
+import { bacaUang, rupiah, terbilangRupiah, BATAS } from './angka.js?v=d1a9417f25';
 
 const inp = document.getElementById('angka');
 const hasil = document.getElementById('hasil-terbilang');

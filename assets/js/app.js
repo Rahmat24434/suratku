@@ -1,9 +1,9 @@
 // Antarmuka editor Suratku: formulir dibuat dari templat, pratinjau diperbarui saat mengetik,
 // lalu surat diunduh sebagai PDF atau Word, dicetak, atau disalin sebagai teks. Semua berjalan di perangkat.
-import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=0c086f1919';
+import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=857dc0b157';
 import { tataLetak, keSVG, kePDF, keTeks, KERTAS, CM } from './mesin.js?v=588f899cf4';
 import { keDocx } from './docx.js?v=7a080f4e4f';
-import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan, bacaVolume } from './angka.js?v=6cc7b863f8';
+import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan, bacaVolume } from './angka.js?v=d1a9417f25';
 
 const cfg = JSON.parse(document.getElementById('cfg').textContent);
 const T = TEMPLAT[cfg.templat];

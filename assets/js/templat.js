@@ -1,8 +1,8 @@
 // Templat Suratku: isian formulir, contoh isi, dan susunan surat (daftar blok untuk mesin.js dan docx.js).
 import {
   tanggal, hariTanggal, rentangTanggal, jumlahHari, angkaKurung, terbilangRupiah, rupiah, ribuan, bacaUang, bacaVolume,
-} from './angka.js?v=6cc7b863f8';
-import { hariKerja, selisihBulan, keIso } from './libur.js?v=335d97910d';
+} from './angka.js?v=d1a9417f25';
+import { hariKerja, selisihBulan, keIso } from './libur.js?v=8d843a4e4e';
 
 // ---------------------------------------------------------------- pembantu isian
 const teks = (id, label, contoh = '', o = {}) => ({ id, label, jenis: 'teks', contoh, ...o });
@@ -1609,8 +1609,8 @@ function uangPolos(n) {
   return (neg ? '-' : '') + ribuan(b) + (s ? ',' + String(s).padStart(2, '0') : '');
 }
 
-// pembantu untuk templat-janji.js
-export { teks, area, tgl, pilih, centang, uang, cepat, grupTempat, grupTtd, grupKop, grupTujuan, pakaiKop, TITIK, ada, isi, tanpaTitik, kecilAwal, baris, tempatTanggal, P, J, judulSurat, KIRI, tujuan, tujuanBebas, kop, butir, tanpaSapaan, uangPolos, MARGIN, MARGIN_KOP, MARGIN_RAPAT };
+// pembantu untuk templat-janji.js dan templat-lain.js
+export { teks, area, tgl, pilih, centang, uang, cepat, grupTempat, grupTtd, grupKop, grupTujuan, pakaiKop, TITIK, ada, isi, tanpaTitik, kecilAwal, baris, tempatTanggal, P, J, judulSurat, KIRI, tujuan, tujuanBebas, kop, butir, tanpaSapaan, uangPolos, MARGIN, MARGIN_KOP, MARGIN_RAPAT, nip, ttdOrganisasi, grupPenandaTangan, isiBebas };
 
 export const BAWAAN_TAMPILAN = { kertas: 'A4', huruf: 'serif', ukuran: 12, spasi: 1.15 };
 export function marginTemplat(t, v, tm) {
