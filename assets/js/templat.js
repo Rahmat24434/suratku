@@ -1609,6 +1609,9 @@ function uangPolos(n) {
   return (neg ? '-' : '') + ribuan(b) + (s ? ',' + String(s).padStart(2, '0') : '');
 }
 
+// pembantu untuk templat-janji.js
+export { teks, area, tgl, pilih, centang, uang, cepat, grupTempat, grupTtd, grupKop, grupTujuan, pakaiKop, TITIK, ada, isi, tanpaTitik, kecilAwal, baris, tempatTanggal, P, J, judulSurat, KIRI, tujuan, tujuanBebas, kop, butir, tanpaSapaan, uangPolos, MARGIN, MARGIN_KOP, MARGIN_RAPAT };
+
 export const BAWAAN_TAMPILAN = { kertas: 'A4', huruf: 'serif', ukuran: 12, spasi: 1.15 };
 export function marginTemplat(t, v, tm) {
   if (typeof t.margin === 'function') return t.margin(v, tm || BAWAAN_TAMPILAN);

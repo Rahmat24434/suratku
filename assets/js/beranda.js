@@ -1,5 +1,5 @@
 // Beranda: tampilkan contoh surat sungguhan (dibuat oleh mesin yang sama dengan editor) di dalam map.
-import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=a782f2b560';
+import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=0c086f1919';
 import { tataLetak, keSVG, CM } from './mesin.js?v=588f899cf4';
 import { isoHariIni, isoHariKerja } from './angka.js?v=6cc7b863f8';
 

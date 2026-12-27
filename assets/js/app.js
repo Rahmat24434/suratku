@@ -1,6 +1,6 @@
 // Antarmuka editor Suratku: formulir dibuat dari templat, pratinjau diperbarui saat mengetik,
 // lalu surat diunduh sebagai PDF atau Word, dicetak, atau disalin sebagai teks. Semua berjalan di perangkat.
-import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=a782f2b560';
+import { TEMPLAT, BAWAAN_TAMPILAN, marginTemplat } from './templat.js?v=0c086f1919';
 import { tataLetak, keSVG, kePDF, keTeks, KERTAS, CM } from './mesin.js?v=588f899cf4';
 import { keDocx } from './docx.js?v=7a080f4e4f';
 import { bacaUang, rupiah, terbilangRupiah, isoHariIni, isoHariKerja, ribuan, bacaVolume } from './angka.js?v=6cc7b863f8';
@@ -125,7 +125,7 @@ function medanBarang(m) {
     daftar.forEach((r, i) => {
       const sub = el('span', { class: 'barang-sub', 'aria-live': 'polite' });
       const hitung = () => {
-        const q = bacaQty(r.qty), h = bacaUang(r.harga);
+        const q = bacaQty(r.qty), h = m.tanpaHarga ? null : bacaUang(r.harga);
         sub.textContent = q != null && h != null ? rupiah(Math.round(q * h * 100) / 100) : '';
       };
       const inp = (k, label, attr = {}) => {
@@ -138,7 +138,7 @@ function medanBarang(m) {
       hapus.addEventListener('click', () => { daftar.splice(i, 1); if (!daftar.length) daftar.push({ nama: '', qty: '', satuan: '', harga: '' }); ubah(m.id, daftar); gambarUlang(); });
       wadah.append(el('div', { class: 'barang-baris' },
         inp('nama', L.nama, { class: 'b-nama' }), inp('qty', L.qty, { class: 'b-qty', inputmode: m.volume ? 'text' : 'decimal' }),
-        inp('satuan', L.satuan, { class: 'b-satuan' }), inp('harga', L.harga, { class: 'b-harga', inputmode: 'decimal' }), sub, hapus));
+        inp('satuan', L.satuan, { class: 'b-satuan' }), inp('harga', L.harga, { class: 'b-harga', inputmode: m.tanpaHarga ? 'text' : 'decimal' }), sub, hapus));
       hitung();
     });
     const tambah = el('button', { type: 'button', class: 'tombol tombol-kecil' }, L.tambah);

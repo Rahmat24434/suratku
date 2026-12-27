@@ -2,7 +2,7 @@
 
 https://urusanku.id/suratku/
 
-Buat surat izin kerja, surat izin sekolah, surat kuasa, surat pernyataan, surat pengunduran diri, surat permohonan cuti, surat keterangan, surat permohonan, surat undangan, kuitansi, dan nota. Pratinjau langsung, unduh PDF atau Word (.docx), cetak, atau salin teks untuk WhatsApp. Semua berjalan di peramban; isian tidak dikirim ke server.
+Buat surat izin kerja, surat izin sekolah, surat kuasa, surat pernyataan, surat pengunduran diri, surat permohonan cuti, surat keterangan, surat permohonan, surat undangan, kuitansi, nota, surat perjanjian (sewa, utang piutang, jual beli, kerja sama, damai), berita acara serah terima, penawaran harga, purchase order, surat jalan, dan slip gaji. Pratinjau langsung, unduh PDF atau Word (.docx), cetak, atau salin teks untuk WhatsApp. Semua berjalan di peramban; isian tidak dikirim ke server.
 
 Untuk usaha, sekolah, dan undangan: invoice (faktur tagihan) dengan logo, cover makalah, dan label undangan tom & jerry 103, 107, dan 121 dari daftar nama.
 
@@ -20,6 +20,7 @@ python3 _src/gambar.py    # ikon dan og.png (perlu Playwright)
 - `assets/js/mesin.js`: tata letak dokumen, pratinjau SVG, dan penulis PDF.
 - `assets/js/docx.js`: penulis berkas Word.
 - `assets/js/templat.js`: isian dan susunan setiap jenis surat.
+- `assets/js/templat-janji.js`: surat perjanjian, serah terima, dan dokumen usaha; hanya dimuat di halamannya. Isi halamannya di `_src/janji.py`.
 - `assets/js/libur.js`: libur nasional dan cuti bersama untuk kalkulator dan formulir cuti.
 - `_src/fonts.py`: subset huruf dokumen (Liberation, SIL OFL) dan tabel lebar huruf.
 

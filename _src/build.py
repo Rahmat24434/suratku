@@ -8,6 +8,9 @@ Halaman dibuat dari daftar HALAMAN di bawah; aset diberi nomor versi dari isi be
 """
 import hashlib, html, json, os, re, datetime, subprocess, sys
 
+sys.dont_write_bytecode = True
+import janji
+
 AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITUS = "https://urusanku.id/suratku/"
 SAWERIA = "https://saweria.co/raditsalju"
@@ -57,7 +60,7 @@ def sidik_isi(b):
 
 
 # ---------------------------------------------------------------- versi modul (urut sesuai ketergantungan)
-URUT = ["metrik", "angka", "libur", "mesin", "templat", "docx", "app", "beranda", "halaman-terbilang", "kalkulator-cuti", "kalender"]
+URUT = ["metrik", "angka", "libur", "mesin", "templat", "templat-janji", "docx", "app", "beranda", "halaman-terbilang", "kalkulator-cuti", "kalender"]
 V = {}
 for nama in URUT:
     p = f"assets/js/{nama}.js"
@@ -103,7 +106,7 @@ LOGO = ('<svg viewBox="0 0 30 34" aria-hidden="true"><path d="M3 1h17l7 7v24a1 1
         '<path d="M7 13h12M7 18h14M7 23h8" stroke="#233A8E" stroke-width="2" stroke-linecap="round"/>'
         '<circle cx="21.5" cy="26.5" r="4.3" fill="none" stroke="#6B3FA0" stroke-width="1.8"/></svg>')
 
-NAV = [("", "Semua surat"), ("nota-dinas/", "Naskah dinas"), ("kalkulator-cuti-asn/", "Cuti ASN"), ("kuitansi/", "Kuitansi")]
+NAV = [("", "Semua surat"), ("surat-perjanjian-sewa-rumah/", "Perjanjian"), ("nota-dinas/", "Naskah dinas"), ("kalkulator-cuti-asn/", "Cuti ASN"), ("kuitansi/", "Kuitansi")]
 
 # slug, id templat, nama di daftar, keterangan singkat
 DAFTAR = {
@@ -120,6 +123,7 @@ DAFTAR = {
         ("surat-permohonan/", "permohonan", "Surat permohonan", "Izin tempat, magang, bantuan"),
         ("surat-undangan/", "undangan", "Surat undangan", "Rapat warga dan acara organisasi"),
     ],
+    "Perjanjian dan pernyataan": janji.PERJANJIAN,
     "Sekolah, kuliah, dan undangan": [
         ("cover-makalah/", "cover-makalah", "Cover makalah", "Makalah kuliah, sekolah, dan laporan"),
         ("label-undangan/", "label-undangan", "Label undangan 103 dan 121", "Tempel daftar nama, langsung siap cetak"),
@@ -139,10 +143,11 @@ DAFTAR = {
         ("kerangka-acuan-kerja/", "kak", "Kerangka acuan kerja (KAK/TOR)", "Latar belakang sampai biaya, dengan RAB"),
         ("rencana-anggaran-biaya/", "rab", "Rencana anggaran biaya (RAB)", "Volume x harga, kelompok, dan terbilang"),
     ],
-    "Uang dan jual beli": [
+    "Uang dan usaha": [
         ("kuitansi/", "kuitansi", "Kuitansi", "Terbilang dan meterai otomatis"),
         ("nota/", "nota", "Nota penjualan", "Total dan terbilang dihitung sendiri"),
         ("invoice/", "invoice", "Invoice atau surat tagihan", "Jatuh tempo, PPN, dan rekening tujuan"),
+        *janji.USAHA,
         ("terbilang/", None, "Terbilang rupiah", "Angka jadi tulisan, siap disalin"),
     ],
 }
@@ -1059,6 +1064,9 @@ TEMPLAT_HAL = [
 ]
 
 
+TEMPLAT_HAL += janji.halaman(templat_halaman, faq)
+
+
 # ---------------------------------------------------------------- halaman lain
 def h_beranda(akar):
     tab = [("izin-kerja", "Surat izin kerja", "surat-izin-tidak-masuk-kerja/"), ("nota-dinas", "Nota dinas", "nota-dinas/"), ("kuasa", "Surat kuasa", "surat-kuasa/"), ("kuitansi", "Kuitansi", "kuitansi/")]
@@ -1232,12 +1240,14 @@ def kaki(akar):
         return "".join(f'<li><a href="{akar}{s}">{n}</a></li>' for s, n in items)
     surat = lst([(s, n) for g in ("Izin dan pekerjaan", "Urusan pribadi dan organisasi") for s, _, n, _ in DAFTAR[g]])
     dinas = lst([(s, n) for s, _, n, _ in DAFTAR["Naskah dinas dan cuti ASN"] + DAFTAR["Perencanaan kegiatan"]])
-    uang = lst([(s, n) for s, _, n, _ in DAFTAR["Uang dan jual beli"]] + [("format-surat-resmi/", "Format surat resmi"), ("meterai/", "Kapan perlu meterai")])
+    janji_li = lst([(s, n) for s, _, n, _ in DAFTAR["Perjanjian dan pernyataan"]])
+    uang = lst([(s, n) for s, _, n, _ in DAFTAR["Uang dan usaha"]] + [("format-surat-resmi/", "Format surat resmi"), ("meterai/", "Kapan perlu meterai")])
     saudara = "".join(f'<li><a href="{u}" target="_blank" rel="noopener">{n}: {d[0].lower() + d[1:]}</a></li>' for u, n, d in SAUDARA)
     return f"""
 <footer class="kaki">
   <div class="kaki-dalam">
     <div><h2>Surat</h2><ul>{surat}</ul></div>
+    <div><h2>Perjanjian dan pernyataan</h2><ul>{janji_li}</ul></div>
     <div><h2>Naskah dinas, cuti, dan KAK</h2><ul>{dinas}</ul></div>
     <div><h2>Uang dan panduan</h2><ul>{uang}</ul></div>
     <div><h2>Alat lain</h2><ul>{saudara}</ul></div>
@@ -1267,7 +1277,9 @@ def halaman(fn):
     nav = "".join(f'<a href="{akar}{s}"{" aria-current=\"page\"" if s == h["slug"] else ""}>{n}</a>' for s, n in NAV)
     cfg = json.dumps({"templat": h.get("templat"), "font": f"{akar}assets/fonts/dok/", "vfont": V["font"], "sw": f"{akar}sw.js"}, ensure_ascii=False)
     # halaman tanpa skrip tetap memuat statistik kunjungan anonim (GoatCounter, lihat /alatku/assets/stat.js)
-    skrip = f'<script type="module" src="{akar}assets/js/{h["skrip"]}.js?v={V[h["skrip"]]}"></script>' if h["skrip"] else '<script src="/alatku/assets/stat.js?v=1" async></script>'
+    # templat perjanjian dimuat lebih dulu supaya sudah terdaftar saat app.js berjalan
+    awal = f'<script type="module" src="{akar}assets/js/templat-janji.js?v={V["templat-janji"]}"></script>\n' if h.get("templat") in janji.BARU else ""
+    skrip = awal + f'<script type="module" src="{akar}assets/js/{h["skrip"]}.js?v={V[h["skrip"]]}"></script>' if h["skrip"] else '<script src="/alatku/assets/stat.js?v=1" async></script>'
     pramuat = (f'<link rel="preload" href="{akar}assets/fonts/dok/sr.woff2" as="font" type="font/woff2" crossorigin>'
                f'<link rel="modulepreload" href="{akar}assets/js/mesin.js?v={V["mesin"]}">') if h["skrip"] in ("app", "beranda") else ""
     return h["slug"], f"""<!doctype html>
